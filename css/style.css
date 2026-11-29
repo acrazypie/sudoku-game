@@ -725,7 +725,7 @@ svg { display: block; }
 .diff {
     max-width: 400px;
     width: calc(100% - 2rem);
-    padding: 1.1rem 0 1.2rem;
+    padding: 1.1rem 0 0;
     border-radius: 22px;
     background: var(--bg-raise);
     text-align: left;
@@ -734,10 +734,9 @@ svg { display: block; }
 }
 .diff[open] { animation: none; }
 .diff .sheet__head { padding: 0 1.25rem; margin-bottom: 0.5rem; }
-.diff .sheet__head h2 { font-family: var(--mono); font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; }
 .diff .sheet__close { width: 34px; height: 34px; margin-right: 0; background: var(--bg); font-size: 1.2rem; }
 .diff__warn { padding: 0 1.25rem; font-size: 0.8rem; margin-bottom: 0.4rem; }
-.diff__list { margin: 0; border-top: 1px solid var(--line); }
+.diff .diff__list { margin: 0; border-top: 1px solid var(--line); }
 .diff__list li { animation: none; }
 .diff .row {
     display: flex;
@@ -763,7 +762,7 @@ svg { display: block; }
 }
 .diff .row:hover .row__arrow { transform: rotate(45deg) translateX(3px); }
 .diff__foot { padding: 0; }
-.diff #new-restart { width: calc(100% - 2.5rem); margin: 0.9rem 1.25rem 0; }
+.diff #new-restart { width: calc(100% - 2.5rem); margin: 0.9rem 1.25rem 1.2rem; }
 
 /* light theme: the New game button uses the accent blue of "ku." */
 [data-theme="light"] .pill-action#home-new,
