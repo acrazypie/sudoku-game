@@ -117,7 +117,6 @@ svg { display: block; }
     background: var(--nav-bg);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--line);
 }
 .nav__logo {
     display: inline-flex;
@@ -170,18 +169,22 @@ svg { display: block; }
 .nav__btn[aria-expanded="true"] .nav__arrow { transform: rotate(180deg); }
 
 .nav-lang { position: relative; }
+#lang-toggle { min-width: 40px; padding: 0 0.6rem; border-radius: 999px; }
+#lang-toggle[aria-expanded="true"] { background: var(--bg-raise); color: var(--text); }
+
+/* language menu: a card with no border, hairline rows (same as color game) */
 .lang-menu {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 6px);
     right: 0;
-    min-width: 170px;
-    padding: 0.4rem 0;
-    background: var(--bg);
-    border: 1px solid var(--line-hi);
-    border-radius: 6px;
+    min-width: 190px;
+    padding: 6px;
+    background: var(--bg-raise);
+    border-radius: 18px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18);
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-8px);
+    transform: translateY(-6px);
     transition: opacity 0.2s, visibility 0.2s, transform 0.25s var(--ease);
     z-index: 300;
 }
@@ -189,15 +192,17 @@ svg { display: block; }
 .lang-menu li {
     display: flex;
     align-items: center;
-    gap: 0.9rem;
-    min-height: 40px;
-    padding: 0 1rem;
-    font-size: 0.8rem;
+    gap: 0.75rem;
+    min-height: 48px;
+    padding: 0 0.9rem;
+    border-radius: 12px;
+    font-size: 0.95rem;
     color: var(--mid);
     cursor: pointer;
     transition: color 0.2s, background 0.2s;
 }
-.lang-menu li span { width: 1.4rem; font-size: 0.68rem; letter-spacing: 0.1em; color: var(--dim); }
+.lang-menu li + li { border-top: 1px solid var(--line); border-radius: 0; }
+.lang-menu li span { width: 1.6rem; font-size: 0.7rem; letter-spacing: 0.1em; color: var(--dim); }
 .lang-menu li:hover, .lang-menu li:focus-visible { color: var(--text); background: var(--accent-lo); outline: none; }
 .lang-menu li.active { color: var(--text); }
 .lang-menu li.active span { color: var(--accent); }
@@ -863,16 +868,19 @@ kbd { display: inline-block; min-width: 1.6rem; padding: 0 0.35rem; margin: 0 0.
 .toast.warn { border-color: var(--warn); }
 
 /* ─── FOOTER ─────────────────────────────────────────────── */
+/* one row: credit left, links right (same as color game) */
 footer {
     display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    padding: 1.5rem var(--pad) 2rem;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem var(--pad) 1.6rem;
     border-top: 1px solid var(--line);
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: var(--dim);
+    white-space: nowrap;
 }
-footer nav { display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; }
+footer nav { display: flex; gap: 1.1rem; }
 footer a { color: var(--mid); min-height: 32px; display: inline-flex; align-items: center; transition: color 0.25s; }
 footer a:hover { color: var(--text); }
 body[data-screen="play"] footer { display: none; }
