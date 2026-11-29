@@ -110,13 +110,17 @@
                         <button type="button" class="resume" id="resume" hidden>
                             <span class="resume__label" data-i18n="continue">Continue</span>
                             <span class="resume__meta" id="resume-meta"></span>
-                            <span class="resume__arrow" aria-hidden="true">→</span>
+                            <span class="resume__arrow" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" /></svg>
+                            </span>
                         </button>
                     </div>
 
                     <div class="home__menu">
-                        <h2 class="label" data-i18n="new-game">New game</h2>
-                        <ul class="rows" id="level-list"></ul>
+                        <button type="button" class="pill-action" id="home-new">
+                            <span data-i18n="new-game">New game</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                        </button>
 
                         <h2 class="label" data-i18n="more">More</h2>
                         <ul class="rows">
@@ -250,8 +254,9 @@
 
                         <div class="numpad" id="numpad"></div>
 
-                        <button type="button" class="btn btn--ghost btn--wide" id="play-new" data-i18n="new-game">
-                            New game
+                        <button type="button" class="pill-action pill-action--compact" id="play-new">
+                            <span data-i18n="new-game">New game</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                         </button>
                     </div>
                 </div>
@@ -454,8 +459,8 @@
                 <li data-i18n="r4">Score.</li>
                 <li data-i18n="r5">Long-press a number to lock it.</li>
             </ol>
-            <h3 class="label" data-i18n="keyboard">Keyboard</h3>
-            <ul class="keys">
+            <h3 class="label kb-only" data-i18n="keyboard">Keyboard</h3>
+            <ul class="keys kb-only">
                 <li><kbd>1</kbd>–<kbd>9</kbd> <span data-i18n="k-digit">enter a number</span></li>
                 <li><kbd>Shift</kbd> + <kbd>1</kbd>–<kbd>9</kbd> <span data-i18n="k-note">write a note</span></li>
                 <li><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> <span data-i18n="k-move">move</span></li>
@@ -469,7 +474,7 @@
 
         <dialog class="sheet" id="dlg-new" aria-labelledby="new-title">
             <div class="sheet__head">
-                <h2 id="new-title" data-i18n="new-game">New game</h2>
+                <h2 id="new-title" data-i18n="select-difficulty">Select difficulty</h2>
                 <button type="button" class="sheet__close" data-close data-i18n-label="close">×</button>
             </div>
             <p class="muted" id="new-warn" data-i18n="new-warn">Your current game will be lost.</p>
