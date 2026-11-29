@@ -472,16 +472,18 @@
             </ul>
         </dialog>
 
-        <dialog class="sheet" id="dlg-new" aria-labelledby="new-title">
+        <dialog class="sheet sheet--center diff" id="dlg-new" aria-labelledby="new-title">
             <div class="sheet__head">
                 <h2 id="new-title" data-i18n="select-difficulty">Select difficulty</h2>
                 <button type="button" class="sheet__close" data-close data-i18n-label="close">×</button>
             </div>
-            <p class="muted" id="new-warn" data-i18n="new-warn">Your current game will be lost.</p>
-            <ul class="rows" id="new-level-list"></ul>
-            <button type="button" class="btn btn--ghost btn--wide" id="new-restart" data-i18n="restart">
-                Restart this puzzle
-            </button>
+            <p class="muted diff__warn" id="new-warn" data-i18n="new-warn">Your current game will be lost.</p>
+            <ul class="rows diff__list" id="new-level-list"></ul>
+            <div class="diff__foot">
+                <button type="button" class="btn btn--ghost btn--wide" id="new-restart" data-i18n="restart">
+                    Restart this puzzle
+                </button>
+            </div>
         </dialog>
 
         <dialog class="sheet sheet--center" id="dlg-confirm">
