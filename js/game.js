@@ -906,7 +906,8 @@ $("#t-notes").addEventListener("click", () => {
 });
 $("#pause").addEventListener("click", () => setPaused(!game.paused));
 $("#resume-play").addEventListener("click", () => setPaused(false));
-$("#play-new").addEventListener("click", () => {
+// one "Select difficulty" sheet, opened from the home page and from play
+function openNewSheet() {
     $("#new-warn").hidden = !inProgress();
     $("#new-restart").hidden = !game;
     renderLevelRows($("#new-level-list"), (lv) => {
@@ -915,7 +916,9 @@ $("#play-new").addEventListener("click", () => {
     });
     openDialog("#dlg-new");
     stopClock();
-});
+}
+$("#play-new").addEventListener("click", openNewSheet);
+$("#home-new").addEventListener("click", openNewSheet);
 $("#new-restart").addEventListener("click", () => {
     closeDialog("#dlg-new");
     restartGame();
@@ -991,7 +994,6 @@ function renderLevelRows(list, onPick) {
 }
 
 function renderHome() {
-    renderLevelRows($("#level-list"), (lv) => askNewGame(lv));
     const resume = $("#resume");
     resume.hidden = !(game && !game.won);
     if (game && !game.won) {
