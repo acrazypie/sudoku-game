@@ -914,8 +914,22 @@ function openNewSheet() {
         closeDialog("#dlg-new");
         newGame(lv);
     });
-    openDialog("#dlg-new");
+    const d = openDialog("#dlg-new");
+    circleReveal(d);
     stopClock();
+}
+
+// the difficulty card opens with a circular reveal from its centre
+function circleReveal(el) {
+    if (reduceMotion.matches || !el.animate) return;
+    const r = el.getBoundingClientRect();
+    const x = r.width / 2;
+    const y = r.height / 2;
+    const R = Math.hypot(x, y);
+    el.animate(
+        [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }],
+        { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
 }
 $("#play-new").addEventListener("click", openNewSheet);
 $("#home-new").addEventListener("click", openNewSheet);
@@ -1006,8 +1020,8 @@ function renderHome() {
     $("#home-stats-meta").textContent = won ? t("wins-count", { n: won }) : "";
     $("#home-install-meta").textContent = isInstalled() ? `✓ ${t("installed")}` : "";
 }
-// "Add to home screen" makes no sense inside the app
-if (isNative) $('a.row[href="#/install"]').closest("li").hidden = true;
+// "Add to home screen" makes no sense inside the app or once the web app is installed
+if (isNative || isInstalled()) $('a.row[href="#/install"]').closest("li").hidden = true;
 $("#resume").addEventListener("click", () => go("play"));
 $("#home-rules").addEventListener("click", () => openRules());
 $("#open-rules").addEventListener("click", () => openRules());

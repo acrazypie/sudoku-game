@@ -236,6 +236,11 @@ svg { display: block; }
 }
 .title span { display: block; }
 .title .accent { color: var(--accent); }
+/* phones: "Sudoku." on one line (desktop keeps the two-line title) */
+@media (max-width: 699px) {
+    .home .title { font-size: clamp(2.6rem, 15vw, 4.6rem); white-space: nowrap; }
+    .home .title span { display: inline; }
+}
 .title--page { font-size: clamp(2.6rem, 11vw, 4.4rem); line-height: 0.95; }
 .lede { color: var(--mid); max-width: 42ch; margin-bottom: 2rem; }
 .muted { color: var(--mid); font-size: 0.85rem; }
@@ -716,6 +721,54 @@ svg { display: block; }
 .sheet--center.closing { animation: fade-out 0.2s ease forwards; }
 .confirm__text { text-align: left; margin-bottom: 0.6rem; }
 
+/* difficulty card (New game): floating card, reveal animation set in JS, list without numbers */
+.diff {
+    max-width: 400px;
+    width: calc(100% - 2rem);
+    padding: 1.1rem 0 1.2rem;
+    border-radius: 22px;
+    background: var(--bg-raise);
+    text-align: left;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+    overflow: hidden;
+}
+.diff[open] { animation: none; }
+.diff .sheet__head { padding: 0 1.25rem; margin-bottom: 0.5rem; }
+.diff .sheet__head h2 { font-family: var(--mono); font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; }
+.diff .sheet__close { width: 34px; height: 34px; margin-right: 0; background: var(--bg); font-size: 1.2rem; }
+.diff__warn { padding: 0 1.25rem; font-size: 0.8rem; margin-bottom: 0.4rem; }
+.diff__list { margin: 0; border-top: 1px solid var(--line); }
+.diff__list li { animation: none; }
+.diff .row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 58px;
+    padding: 0 1.25rem;
+    border-bottom: 1px solid var(--line);
+}
+.diff .row::before { display: none; }
+.diff .row:hover { padding-left: 1.25rem; background: var(--accent-lo); }
+.diff .row__idx, .diff .row__dots, .diff .row__meta { display: none; }
+.diff .row__name { flex: 1; font-family: var(--mono); font-size: 1rem; font-weight: 500; letter-spacing: -0.01em; }
+.diff .row__arrow {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid var(--dim);
+    border-right: 2px solid var(--dim);
+    transform: rotate(45deg);
+    font-size: 0;
+    color: transparent;
+}
+.diff .row:hover .row__arrow { transform: rotate(45deg) translateX(3px); }
+.diff__foot { padding: 0; }
+.diff #new-restart { width: calc(100% - 2.5rem); margin: 0.9rem 1.25rem 0; }
+
+/* light theme: the New game button uses the accent blue of "ku." */
+[data-theme="light"] .pill-action#home-new,
+[data-theme="light"] .pill-action#play-new { background: var(--accent); color: #ffffff; }
+
 .result { overflow: hidden; }
 .result .tag { margin-bottom: 0.6rem; }
 .result__title { font-family: var(--syne); font-size: 2rem; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 0.4rem; }
@@ -824,6 +877,11 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; }
 footer a { color: var(--mid); min-height: 32px; display: inline-flex; align-items: center; transition: color 0.25s; }
 footer a:hover { color: var(--text); }
 body[data-screen="play"] footer { display: none; }
+/* the home page lists How to play under More, so the nav button is redundant there */
+body[data-screen="home"] #open-rules { display: none; }
+/* footer: credit and links on one line */
+footer { flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 0.6rem 1rem; white-space: nowrap; }
+footer nav { gap: 0.2rem 0.9rem; }
 
 /* ─── MOTION ─────────────────────────────────────────────── */
 @keyframes up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
