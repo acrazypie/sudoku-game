@@ -874,7 +874,7 @@ footer {
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
-    padding: 1.25rem var(--pad) 1.6rem;
+    padding: 0.8rem max(var(--pad), env(safe-area-inset-right)) calc(0.8rem + env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
     border-top: 1px solid var(--line);
     font-size: 0.8rem;
     color: var(--dim);
@@ -886,9 +886,6 @@ footer a:hover { color: var(--text); }
 body[data-screen="play"] footer { display: none; }
 /* the home page lists How to play under More, so the nav button is redundant there */
 body[data-screen="home"] #open-rules { display: none; }
-/* footer: credit and links on one line */
-footer { flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 0.6rem 1rem; white-space: nowrap; }
-footer nav { gap: 0.2rem 0.9rem; }
 
 /* ─── MOTION ─────────────────────────────────────────────── */
 @keyframes up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
