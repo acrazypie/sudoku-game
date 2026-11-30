@@ -408,6 +408,9 @@ function buildNumpad() {
 
 function setLock(d) {
     if (d && (!game || game.won || game.lost)) d = 0;
+    // a different lock starts fresh: the last cell filled with the old number
+    // would otherwise stay selected (outlined, with its number highlighted)
+    if (d !== lockedDigit) selected = -1;
     lockedDigit = d;
     $$(".num").forEach((b) => {
         const on = +b.dataset.d === d;
