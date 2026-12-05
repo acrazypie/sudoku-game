@@ -1102,6 +1102,31 @@ i.pop { animation: pop 0.3s var(--spring); }
     [data-popup][open] { animation-name: fade-in; animation-duration: var(--pop-open) !important; }
     [data-popup].closing { animation-name: fade-out; animation-duration: var(--pop-close) !important; }
 }
+/* ─── OPTION A · one sheet for every popup ─────────────────────
+   Phones: a bottom sheet with a handle. Header: Syne 24px and a round 32px close.
+   Rows: 54px, 3px apart, 20px ends and 6px middles, surface-2 fill.
+   Secondary button: surface-2 fill, accent text, 50px. */
+@media (max-width: 699px) {
+    [data-popup] { padding: 12px 20px 20px; border-radius: 22px 22px 0 0; }
+    [data-popup]::before {
+        content: ""; display: block; width: 36px; height: 5px; border-radius: 3px;
+        margin: 0 auto 12px; background: var(--mid); opacity: 0.5;
+    }
+}
+[data-popup] .sheet__head { padding: 0 6px; margin: 0 0 14px; }
+[data-popup] .sheet__head h2 { font-size: 24px; letter-spacing: -0.02em; }
+[data-popup] .sheet__close { width: 32px; height: 32px; margin: 0; background: var(--surface-2); font-size: 18px; }
+[data-popup] .rows, [data-popup] .diff__list { margin: 0; border: 0; display: flex; flex-direction: column; gap: 3px; }
+[data-popup] .rows li { animation: none; }
+[data-popup] .rows .row { height: 54px; padding: 0 14px; border-radius: 6px; background: var(--surface-2); }
+[data-popup] .rows li:first-child .row { border-radius: 20px 20px 6px 6px; }
+[data-popup] .rows li:last-child .row { border-radius: 6px 6px 20px 20px; }
+[data-popup] .rows li:only-child .row { border-radius: 20px; }
+[data-popup] .rows .row:hover, [data-popup] .rows .row:focus-visible { background: var(--accent-lo); }
+[data-popup] .rows .row__name { font-family: inherit; font-size: 16px; font-weight: 400; letter-spacing: 0; }
+[data-popup] .rows .row.is-current .row__name, [data-popup] .rows .row[aria-current] .row__name { font-weight: 600; }
+[data-popup] .btn--ghost, [data-popup] #new-restart { height: 50px; border: 0; border-radius: 20px; background: var(--surface-2); color: var(--accent); font-weight: 600; }
+
 /* Phones: bottom-sheet popups (How to play) slide up and down instead of scaling. */
 @media (max-width: 699px) and (prefers-reduced-motion: no-preference) {
     [data-popup]:not(.sheet--center)[open] { animation: sheet-in 0.45s var(--ease); }
