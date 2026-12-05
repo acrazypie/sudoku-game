@@ -1071,11 +1071,8 @@ function renderDaily() {
         b.classList.toggle("going", !!(game && !game.won && game.mode === "daily" && game.date === key));
         b.disabled = date > today || key < DAILY_START;
         b.setAttribute("aria-label", fmtDate(key));
-        b.addEventListener("click", () => {
-            calSelected = key;
-            sfx.tap();
-            renderDaily();
-        });
+        b.dataset.key = key;
+        b.addEventListener("click", () => selectDay(key));
         grid.appendChild(b);
     }
     $("#cal-count").textContent = `${solved}/${days}`;
@@ -1085,20 +1082,7 @@ function renderDaily() {
     if (!calSelected.startsWith(`${y}-${String(m + 1).padStart(2, "0")}`) || parseKey(calSelected) > today) {
         calSelected = first <= today && monthStart(today).getTime() === first.getTime() ? todayKey() : dateKey(first);
     }
-    const sel = calSelected;
-    const lv = dailyLevel(sel);
-    $("#day-date").textContent = fmtDate(sel, { weekday: "long", day: "numeric", month: "long" });
-    $("#day-level").textContent = levelName(lv);
-    const rec = daily[sel];
-    const going = game && !game.won && game.mode === "daily" && game.date === sel;
-    $("#day-status").textContent = rec
-        ? `✓ ${t("solved")} · ${fmtTime(rec.time)} · ${fmtNum(rec.score)} ${t("points")}`
-        : going
-          ? `${t("in-progress")} · ${fmtTime(game.time)}`
-          : t("not-played");
-    const btn = $("#day-play");
-    btn.textContent = rec ? t("play-again") : going ? t("continue") : t("play");
-    animate($("#day-card"), "fade");
+    renderDayCard();
 
     // trophies: every month where each day was solved
     const tro = $("#trophies");
@@ -1121,6 +1105,36 @@ function renderDaily() {
             tro.appendChild(li);
         }
     }
+}
+
+// The selected day's card: date, level, status and the button. Shared by
+// renderDaily and selectDay, so a day tap does not rebuild the grid (P2).
+function renderDayCard() {
+    const sel = calSelected;
+    const lv = dailyLevel(sel);
+    $("#day-date").textContent = fmtDate(sel, { weekday: "long", day: "numeric", month: "long" });
+    $("#day-level").textContent = levelName(lv);
+    const rec = daily[sel];
+    const going = game && !game.won && game.mode === "daily" && game.date === sel;
+    $("#day-status").textContent = rec
+        ? `✓ ${t("solved")} · ${fmtTime(rec.time)} · ${fmtNum(rec.score)} ${t("points")}`
+        : going
+          ? `${t("in-progress")} · ${fmtTime(game.time)}`
+          : t("not-played");
+    const btn = $("#day-play");
+    btn.textContent = rec ? t("play-again") : going ? t("continue") : t("play");
+    animate($("#day-card"), "fade");
+}
+
+// A day tap: move the selection class and update the card. The grid is not rebuilt,
+// so the .day pop-in does not replay on every tap (P2).
+function selectDay(key) {
+    calSelected = key;
+    sfx.tap();
+    document.querySelectorAll("#cal-grid .day.sel").forEach((b) => b.classList.remove("sel"));
+    const b = document.querySelector(`#cal-grid .day[data-key="${key}"]`);
+    if (b) b.classList.add("sel");
+    renderDayCard();
 }
 
 $("#cal-prev").addEventListener("click", () => {

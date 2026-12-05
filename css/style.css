@@ -221,7 +221,7 @@ svg { display: block; }
     padding: calc(var(--nav-h) + env(safe-area-inset-top) + 1.5rem) var(--pad) calc(2.5rem + env(safe-area-inset-bottom));
 }
 .screen { display: none; }
-.screen.active { display: block; animation: up 0.7s var(--ease); }
+.screen.active { display: block; animation: screen-in 0.25s var(--ease); }
 
 .tag {
     font-size: 0.72rem;
@@ -889,6 +889,7 @@ body[data-screen="home"] #open-rules { display: none; }
 
 /* ─── MOTION ─────────────────────────────────────────────── */
 @keyframes up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.85); } }
@@ -954,7 +955,7 @@ i.pop { animation: pop 0.3s var(--spring); }
     .hud__val { font-size: 1.6rem; }
     .hud__val--sm { font-size: 1.05rem; line-height: 1.75; }
     .sheet { margin: auto; border-bottom: 1px solid var(--line-hi); border-radius: 16px; padding: 1.6rem 1.8rem; }
-    .sheet[open] { animation: pop-in 0.4s var(--ease); }
+    .sheet:not(.diff)[open] { animation: pop-in 0.4s var(--ease); }
     .sheet.closing { animation: fade-out 0.2s ease forwards; }
     .daily { grid-template-columns: 1.3fr 1fr; align-items: start; }
     .cal { padding: 1.4rem; }
