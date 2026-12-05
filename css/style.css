@@ -1102,3 +1102,8 @@ i.pop { animation: pop 0.3s var(--spring); }
     [data-popup][open] { animation-name: fade-in; animation-duration: var(--pop-open) !important; }
     [data-popup].closing { animation-name: fade-out; animation-duration: var(--pop-close) !important; }
 }
+/* Phones: bottom-sheet popups (How to play) slide up and down instead of scaling. */
+@media (max-width: 699px) and (prefers-reduced-motion: no-preference) {
+    [data-popup]:not(.sheet--center)[open] { animation: sheet-in 0.45s var(--ease); }
+    [data-popup]:not(.sheet--center).closing { animation: sheet-out 0.25s var(--ease) forwards; }
+}
