@@ -126,35 +126,45 @@ function toast(msg, kind = "") {
 // -------------------------------------------
 // Dialogs
 // -------------------------------------------
-function openDialog(id) {
-    const d = $(id);
-    if (!d.open) d.showModal();
+// Popups (every dialog) share one open and one close. CSS owns the keyframes and
+// durations ([data-popup] in style.css); these helpers own the state. A pending
+// close is cancelled on open, so a fast reopen is never closed by a stale timer.
+function openPopup(d, nonModal = false) {
+    if (typeof d === "string") d = $(d);
+    clearTimeout(d._closeT);
+    d._closeT = 0;
+    d.classList.remove("closing");
+    if (!d.open) (nonModal ? d.show() : d.showModal());
     return d;
 }
-function closeDialog(d) {
+// Adds .closing, then calls close() once the closing animation has run. The
+// duration is read from the dialog's own closing animation, so JS and CSS can't drift.
+function closePopup(d, done) {
     if (typeof d === "string") d = $(d);
-    if (!d.open) return;
-    if (reduceMotion.matches) return d.close();
+    if (!d || !d.open || d.classList.contains("closing")) return;
     d.classList.add("closing");
-    let done = false;
-    const finish = () => {
-        if (done) return;
-        done = true;
+    d._closeT = setTimeout(() => {
+        d._closeT = 0;
         d.classList.remove("closing");
         d.close();
-    };
-    d.addEventListener("animationend", finish, { once: true });
-    setTimeout(finish, 350); // in case the animation never runs (background tab)
+        if (done) done();
+    }, closeMs(d));
 }
+function closeMs(d) {
+    const v = getComputedStyle(d).animationDuration.split(",")[0].trim();
+    return (v.endsWith("ms") ? parseFloat(v) : parseFloat(v) * 1000) || 0;
+}
+window.openPopup = openPopup;
+window.closePopup = closePopup;
 $$("dialog").forEach((d) => {
     d.addEventListener("click", (e) => {
         // click on the backdrop, or on a [data-close] button
-        if (e.target === d || e.target.closest("[data-close]")) closeDialog(d);
+        if (e.target === d || e.target.closest("[data-close]")) closePopup(d);
     });
     d.addEventListener("cancel", (e) => {
         e.preventDefault();
         if (d.id === "dlg-over") return; // must choose an option
-        closeDialog(d);
+        closePopup(d);
     });
     d.addEventListener("close", () => {
         if (screen === "play") startClock();
@@ -166,10 +176,10 @@ function confirmBox(text, okLabel, action) {
     $("#confirm-text").textContent = text;
     $("#confirm-ok").textContent = okLabel;
     confirmAction = action;
-    openDialog("#dlg-confirm");
+    openPopup("#dlg-confirm");
 }
 $("#confirm-ok").addEventListener("click", () => {
-    closeDialog("#dlg-confirm");
+    closePopup("#dlg-confirm");
     const a = confirmAction;
     confirmAction = null;
     if (a) a();
@@ -829,7 +839,7 @@ function win(last) {
             $("#win-list").innerHTML = rows
                 .map(([k, v]) => `<li><span>${k}</span><b>${v}</b></li>`)
                 .join("");
-            openDialog("#dlg-win");
+            openPopup("#dlg-win");
             countUp($("#win-score"), g.score, fmtNum, 1100);
         },
         reduceMotion.matches ? 100 : 1300,
@@ -847,7 +857,7 @@ function lose() {
 function showOver() {
     if (!game || !game.lost) return;
     $("#over-second").hidden = game.second;
-    openDialog("#dlg-over");
+    openPopup("#dlg-over");
 }
 
 function finishLost() {
@@ -863,7 +873,7 @@ $("#over-second").addEventListener("click", () => {
     game.lost = false;
     game.mistakes = MAX_MISTAKES - 1;
     saveGame();
-    closeDialog("#dlg-over");
+    closePopup("#dlg-over");
     renderAll();
 });
 $("#over-new").addEventListener("click", () => {
@@ -871,25 +881,25 @@ $("#over-new").addEventListener("click", () => {
     const daily = game.mode === "daily";
     finishLost();
     game = null;
-    closeDialog("#dlg-over");
+    closePopup("#dlg-over");
     if (daily) go("daily");
     else newGame(lv);
 });
 $("#over-home").addEventListener("click", () => {
     finishLost();
     game = null;
-    closeDialog("#dlg-over");
+    closePopup("#dlg-over");
     go("home");
 });
 $("#win-next").addEventListener("click", () => {
-    closeDialog("#dlg-win");
+    closePopup("#dlg-win");
     if (game.mode === "daily") {
         game = null;
         go("daily");
     } else newGame(game.level);
 });
 $("#win-home").addEventListener("click", () => {
-    closeDialog("#dlg-win");
+    closePopup("#dlg-win");
     game = null;
     go("home");
 });
@@ -914,30 +924,16 @@ function openNewSheet() {
     $("#new-warn").hidden = !inProgress();
     $("#new-restart").hidden = !game;
     renderLevelRows($("#new-level-list"), (lv) => {
-        closeDialog("#dlg-new");
+        closePopup("#dlg-new");
         newGame(lv);
     });
-    const d = openDialog("#dlg-new");
-    circleReveal(d);
+    openPopup("#dlg-new");
     stopClock();
-}
-
-// the difficulty card opens with a circular reveal from its centre
-function circleReveal(el) {
-    if (reduceMotion.matches || !el.animate) return;
-    const r = el.getBoundingClientRect();
-    const x = r.width / 2;
-    const y = r.height / 2;
-    const R = Math.hypot(x, y);
-    el.animate(
-        [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }],
-        { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-    );
 }
 $("#play-new").addEventListener("click", openNewSheet);
 $("#home-new").addEventListener("click", openNewSheet);
 $("#new-restart").addEventListener("click", () => {
-    closeDialog("#dlg-new");
+    closePopup("#dlg-new");
     restartGame();
 });
 
@@ -1251,7 +1247,7 @@ function renderSettings() {
 $("#open-settings").addEventListener("click", () => {
     renderSettings();
     stopClock();
-    openDialog("#dlg-settings");
+    openPopup("#dlg-settings");
 });
 
 $("#data-export").addEventListener("click", () => {
@@ -1287,7 +1283,7 @@ function openRules() {
         demo.innerHTML = row.map((v) => `<span class="${v ? "" : "gap"}">${v || "4"}</span>`).join("");
     }
     stopClock();
-    openDialog("#dlg-rules");
+    openPopup("#dlg-rules");
 }
 
 // -------------------------------------------

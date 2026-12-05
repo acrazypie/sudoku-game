@@ -737,7 +737,6 @@ svg { display: block; }
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
     overflow: hidden;
 }
-.diff[open] { animation: none; }
 .diff .sheet__head { padding: 0 1.25rem; margin-bottom: 0.5rem; }
 .diff .sheet__close { width: 34px; height: 34px; margin-right: 0; background: var(--bg); font-size: 1.2rem; }
 .diff__warn { padding: 0 1.25rem; font-size: 0.8rem; margin-bottom: 0.4rem; }
@@ -955,7 +954,7 @@ i.pop { animation: pop 0.3s var(--spring); }
     .hud__val { font-size: 1.6rem; }
     .hud__val--sm { font-size: 1.05rem; line-height: 1.75; }
     .sheet { margin: auto; border-bottom: 1px solid var(--line-hi); border-radius: 16px; padding: 1.6rem 1.8rem; }
-    .sheet:not(.diff)[open] { animation: pop-in 0.4s var(--ease); }
+    .sheet:not([data-popup])[open] { animation: pop-in 0.4s var(--ease); }
     .sheet.closing { animation: fade-out 0.2s ease forwards; }
     .daily { grid-template-columns: 1.3fr 1fr; align-items: start; }
     .cal { padding: 1.4rem; }
@@ -1084,4 +1083,22 @@ i.pop { animation: pop 0.3s var(--spring); }
 
 @media (min-width: 960px) {
     .install-cards { grid-template-columns: repeat(3, 1fr); align-items: start; }
+}
+
+/* ─── POPUPS ─────────────────────────────────────────────────
+   One motion for every popup: language, reminder time, new game, how to play
+   (and settings, which closes the same way). Markup carries data-popup.
+   Open and close use the same properties on the same path; close is shorter.
+   JS (openPopup / closePopup in js/game.js) only sets the state. */
+[data-popup] { --pop-open: 240ms; --pop-close: 180ms; }
+@keyframes popup-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes popup-out { to { opacity: 0; transform: scale(0.96); } }
+[data-popup][open] { animation: popup-in var(--pop-open) var(--ease); }
+[data-popup][open]::backdrop { animation: fade-in var(--pop-open) ease; }
+[data-popup].closing { animation: popup-out var(--pop-close) var(--ease) forwards; }
+[data-popup].closing::backdrop { animation: fade-out var(--pop-close) ease forwards; }
+@media (prefers-reduced-motion: reduce) {
+    /* keep the fade, drop the scale; the global rule would cut durations to 0.01ms */
+    [data-popup][open] { animation-name: fade-in; animation-duration: var(--pop-open) !important; }
+    [data-popup].closing { animation-name: fade-out; animation-duration: var(--pop-close) !important; }
 }
