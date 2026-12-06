@@ -240,6 +240,7 @@ addEventListener("hashchange", () => show(routeFromHash()));
 // New game
 // -------------------------------------------
 function newGame(level, { mode = "classic", date = null } = {}) {
+    hintFocus = null;
     if (inProgress() && !game.lost) {
         breakStreak(game.level);
         recordGame("quit");
@@ -277,6 +278,7 @@ function newGame(level, { mode = "classic", date = null } = {}) {
 }
 
 function restartGame() {
+    hintFocus = null;
     if (!game) return;
     Object.assign(game, {
         values: game.puzzle.slice(),
@@ -454,6 +456,7 @@ function setLock(d) {
 
 function select(i) {
     selected = i;
+    if (hintFocus && i !== hintFocus.cell) hintFocus = null;
     renderBoard();
 }
 
@@ -504,6 +507,12 @@ function renderBoard() {
         c.classList.toggle("selected", i === selected);
         c.classList.toggle("area", settings.highlightArea && !lockedDigit && selected >= 0 && i !== selected && sameUnit(i, selected));
         c.classList.toggle("same", showSame && !!sv && v === sv && i !== selected);
+        // hint highlight (gold): target, its reason region, the deciding numbers, and pencil-mark fills
+        const hf = hintFocus;
+        c.classList.toggle("hl-target", !!hf && hf.cell === i);
+        c.classList.toggle("hl-unit", !!hf && !!hf.inReason[i] && hf.cell !== i);
+        c.classList.toggle("hl-num", !!hf && !!v && v === hf.digit && !!hf.inReason[i]);
+        c.classList.toggle("hl-notes", !!hf && hf.kind === "notes" && !v);
         c.setAttribute("aria-label", `r${E.rowOf(i) + 1}c${E.colOf(i) + 1} ${v || ""}`);
     }
 }
@@ -604,6 +613,7 @@ function toggleNote(i, d) {
 }
 
 function place(i, d, fromHint = false) {
+    if (!fromHint) hintFocus = null;
     const g = game;
     if (isLocked(i)) {
         animate(cells[i], "nudge");
@@ -719,6 +729,7 @@ function erase() {
 
 function undo() {
     if (!game || game.won || game.lost || game.paused) return;
+    hintFocus = null;
     const changes = game.history.pop();
     if (!changes) return;
     for (const s of changes) {
@@ -740,13 +751,18 @@ function hint() {
     }
     const h = findHint();
     if (!h) return;
+    // nothing to add and no logical step: don't spend a hint on it
+    if (h.kind === "notes" && !h.fill) return toast(h.text);
     spendHint(h);
+    setFocus(h);
+    if (h.cell >= 0) animate(cells[h.cell], "hl-pulse");
 
     // The app can explain the hint in its own sheet and let the player choose
     // to see the cell or place the number. In a browser this does nothing.
     const actions = {
         place: () => placeHint(h),
         show: () => {
+            if (h.cell < 0) return;
             selected = h.cell;
             renderBoard();
         },
@@ -776,18 +792,61 @@ function findHint() {
     const step = E.nextStep(known, prefer);
     if (step) {
         const kind = step.tech > 1 ? "advanced" : step.kind;
-        return { cell: step.cell, digit: step.digit, kind, text: t(`hint-${kind}`, { n: step.digit }) };
+        // hidden singles point at their unit; naked singles are ruled out by their peers
+        const unit = step.kind === "naked" ? "peers" : step.unit;
+        return { cell: step.cell, digit: step.digit, kind, unit, text: t(`hint-${kind}`, { n: step.digit }) };
     }
-    const i = prefer >= 0 ? prefer : known.findIndex((v) => !v);
-    if (i < 0) return null;
-    return { cell: i, digit: g.solution[i], kind: "reveal", text: t("hint-reveal", { n: g.solution[i] }) };
+    // No logical step left: fill in the possible numbers of every empty cell instead of guessing.
+    const marks = E.pencilMarks(known);
+    let stale = 0;
+    for (let i = 0; i < 81; i++) if (!g.values[i] && g.notes[i] !== marks[i]) stale++;
+    return {
+        cell: -1,
+        digit: 0,
+        kind: "notes",
+        unit: null,
+        marks,
+        fill: stale > 0,
+        text: t(stale > 0 ? "hint-notes" : "hint-notes-done"),
+    };
+}
+
+// The gold highlight: the target cell, the unit or peers that decide it, and
+// the numbers in that region that matter. Cleared on the next move.
+let hintFocus = null;
+function setFocus(h) {
+    const inReason = new Uint8Array(81);
+    if (h.cell >= 0) inReason[h.cell] = 1;
+    if (h.unit === "peers") for (const p of E.PEERS[h.cell]) inReason[p] = 1;
+    else if (typeof h.unit === "number") for (const p of E.UNITS[h.unit]) inReason[p] = 1;
+    hintFocus = { cell: h.cell, digit: h.digit, kind: h.kind, inReason };
+    renderBoard();
+}
+function clearFocus() {
+    if (!hintFocus) return;
+    hintFocus = null;
+    renderBoard();
+}
+
+// Pencil marks for every empty cell, as one undoable move.
+function fillNotes(marks) {
+    const g = game;
+    const list = [];
+    for (let i = 0; i < 81; i++) {
+        if (g.values[i] || g.notes[i] === marks[i]) continue;
+        snapshot(list, i);
+        g.notes[i] = marks[i];
+    }
+    if (list.length) pushHistory(list);
 }
 
 // Uses up one hint; the hinted cell won't score points.
 function spendHint(h) {
-    selected = h.cell;
+    if (h.cell >= 0) {
+        selected = h.cell;
+        game.scored[h.cell] = 1;
+    }
     game.hints--;
-    game.scored[h.cell] = 1;
     sfx.hint();
     renderAll();
     saveGame();
@@ -795,6 +854,12 @@ function spendHint(h) {
 
 function placeHint(h) {
     if (!game || game.won || game.lost) return;
+    if (h.kind === "notes") {
+        fillNotes(h.marks);
+        renderAll();
+        saveGame();
+        return;
+    }
     if (h.kind === "wrong") game.values[h.cell] = 0;
     selected = h.cell;
     place(h.cell, h.digit, true);

@@ -31,6 +31,8 @@
     --warn-lo: rgba(255, 107, 138, 0.16);
     --ok: #4ade80;
     --gold: #f5c451;
+    --gold-lo: rgba(245, 196, 81, 0.2);
+    --gold-md: rgba(245, 196, 81, 0.3);
     --syne: "Syne", ui-sans-serif, system-ui, sans-serif;
     --mono: -apple-system, system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -63,6 +65,8 @@
     --warn-lo: rgba(224, 51, 106, 0.1);
     --ok: #1f8a4c;
     --gold: #c48a0a;
+    --gold-lo: rgba(196, 138, 10, 0.14);
+    --gold-md: rgba(196, 138, 10, 0.26);
     color-scheme: light;
 }
 
@@ -495,6 +499,17 @@ svg { display: block; }
 .cell.same { background-color: var(--accent-md); }
 .cell.selected { background-color: var(--accent-hi); }
 .cell.wrong { background-color: var(--warn-lo); }
+/* Hint highlight: gold marks the target, the region that decides it, and the numbers that matter */
+.cell.hl-unit { background-color: var(--gold-lo); }
+.cell.hl-notes { background-color: var(--gold-lo); }
+.cell.hl-target { background-color: var(--gold-md); box-shadow: inset 0 0 0 2px var(--gold); }
+.cell.hl-target .v, .cell.hl-num .v { color: var(--gold); }
+/* the app's own cell styles are more specific: match them so the gold holds on device */
+html[data-platform] .cell.hl-target { box-shadow: inset 0 0 0 2.5px var(--gold); }
+html[data-platform] .cell.hl-target .v, html[data-platform] .cell.hl-num .v { color: var(--gold); }
+@keyframes hl-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: none; } }
+.cell.hl-pulse { animation: hl-pulse 0.5s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .cell.hl-pulse { animation: none; } }
 .cell.wrong.selected { background-color: color-mix(in srgb, var(--warn) 26%, transparent); }
 @media (hover: hover) {
     .cell:hover:not(.selected) { background-color: var(--accent-md); }

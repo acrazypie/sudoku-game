@@ -69,6 +69,8 @@
     "hint-hidden-box": "{n} can only go in this cell within its 3×3 box.",
     "hint-advanced": "A tricky one: once pairs and pointing numbers rule out other cells, only {n} fits here.",
     "hint-reveal": "Revealed the {n} in this cell.",
+    "hint-notes": "No logical step from here. Every empty cell now shows the numbers it could still take.",
+    "hint-notes-done": "No logical step from here, and the empty cells already show every possible number.",
     "games-started": "Games started",
     "games-won": "Games won",
     "win-rate": "Win rate",

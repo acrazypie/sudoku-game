@@ -69,6 +69,8 @@
     "hint-hidden-box": "En su caja 3×3, el {n} solo puede ir en esta casilla.",
     "hint-advanced": "Esta es difícil: al descartar otras casillas con parejas y números alineados, aquí solo cabe el {n}.",
     "hint-reveal": "Se ha revelado el {n} de esta casilla.",
+    "hint-notes": "No hay un paso lógico desde aquí. Cada casilla vacía ahora muestra los números que aún puede tener.",
+    "hint-notes-done": "No hay un paso lógico desde aquí, y las casillas vacías ya muestran todos los números posibles.",
     "games-started": "Partidas empezadas",
     "games-won": "Partidas ganadas",
     "win-rate": "Porcentaje de victorias",

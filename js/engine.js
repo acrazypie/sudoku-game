@@ -230,6 +230,7 @@ function makeSolver(grid) {
                         cell: pos,
                         digit: d,
                         kind: u < 9 ? "hidden-row" : u < 18 ? "hidden-col" : "hidden-box",
+                        unit: u,
                     };
             }
         }
@@ -401,6 +402,11 @@ export function grade(grid, maxTech = 4) {
 
 // Finds the next placement a person could deduce, preferring `prefer`.
 // Returns {cell, digit, kind, tech} or null.
+// Every empty cell's possible numbers as bit masks (0 for filled cells).
+export function pencilMarks(grid) {
+    return Array.from(candidatesOf(grid));
+}
+
 export function nextStep(grid, prefer = -1) {
     const s = makeSolver(grid);
     let hardest = 1;
@@ -419,6 +425,7 @@ export function nextStep(grid, prefer = -1) {
                             cell: prefer,
                             digit: d,
                             kind: u < 9 ? "hidden-row" : u < 18 ? "hidden-col" : "hidden-box",
+                            unit: u,
                             tech: hardest,
                         };
                 }
