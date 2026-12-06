@@ -102,6 +102,15 @@ function animate(el, cls, delay = 0) {
     el.addEventListener("animationend", el._animEnd, { once: true });
 }
 
+// A counter's text: a short tick when a number changes (M4). No tick when it first
+// appears or goes empty, and none when the text is the same.
+function setCount(el, text) {
+    if (!el || el.textContent === text) return;
+    const tick = el.textContent !== "" && text !== "";
+    el.textContent = text;
+    if (tick) animate(el, "tick");
+}
+
 function countUp(el, to, fmt = fmtNum, dur = 900) {
     if (reduceMotion.matches) return (el.textContent = fmt(to));
     const t0 = performance.now();
@@ -508,7 +517,7 @@ function renderNumpad() {
     $$(".num").forEach((b) => {
         const d = +b.dataset.d;
         const left = 9 - count[d];
-        b.querySelector(".num__left").textContent = left > 0 ? left : "";
+        setCount(b.querySelector(".num__left"), left > 0 ? String(left) : "");
         const wasDone = b.classList.contains("done");
         b.classList.toggle("done", left <= 0);
         if (left <= 0 && d === lockedDigit) setLock(0);
@@ -524,7 +533,7 @@ function renderHud() {
     $("#hud-mistakes").textContent = settings.mistakeLimit ? `${game.mistakes}/${MAX_MISTAKES}` : game.mistakes;
     $("#hud-mistakes-cell").hidden = !settings.autoCheck;
     $("#hud-score").textContent = fmtNum(game.score);
-    $("#hint-badge").textContent = game.hints;
+    setCount($("#hint-badge"), String(game.hints));
     $("#t-hint").classList.toggle("empty", game.hints <= 0);
     $("#t-notes").setAttribute("aria-pressed", String(notesMode));
     $("#t-notes").classList.toggle("on", notesMode);
