@@ -71,6 +71,7 @@
     "hint-reveal": "Le {n} de cette case a été révélé.",
     "hint-notes": "Aucune étape logique à partir d'ici. Chaque case vide affiche maintenant les chiffres qu'elle peut encore prendre.",
     "hint-notes-done": "Aucune étape logique à partir d'ici, et les cases vides affichent déjà tous les chiffres possibles.",
+    "hint-legend": "Les chiffres dorés sont la raison. Les crayonnés barrés sont exclus.",
     "games-started": "Parties commencées",
     "games-won": "Parties gagnées",
     "win-rate": "Taux de victoire",

@@ -71,6 +71,7 @@
     "hint-reveal": "Revealed the {n} in this cell.",
     "hint-notes": "No logical step from here. Every empty cell now shows the numbers it could still take.",
     "hint-notes-done": "No logical step from here, and the empty cells already show every possible number.",
+    "hint-legend": "Gold numbers are the reason. Struck-through notes are ruled out.",
     "games-started": "Games started",
     "games-won": "Games won",
     "win-rate": "Win rate",

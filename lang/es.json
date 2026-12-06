@@ -71,6 +71,7 @@
     "hint-reveal": "Se ha revelado el {n} de esta casilla.",
     "hint-notes": "No hay un paso lógico desde aquí. Cada casilla vacía ahora muestra los números que aún puede tener.",
     "hint-notes-done": "No hay un paso lógico desde aquí, y las casillas vacías ya muestran todos los números posibles.",
+    "hint-legend": "Los números dorados son la razón. Las notas tachadas están descartadas.",
     "games-started": "Partidas empezadas",
     "games-won": "Partidas ganadas",
     "win-rate": "Porcentaje de victorias",
