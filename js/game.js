@@ -92,14 +92,14 @@ function animate(el, cls, delay = 0) {
     void el.offsetWidth;
     if (delay) el.style.setProperty("--d", `${delay}ms`);
     el.classList.add(cls);
-    el.addEventListener(
-        "animationend",
-        () => {
-            el.classList.remove(cls);
-            el.style.removeProperty("--d");
-        },
-        { once: true },
-    );
+    // one end listener per element: a stale one from an earlier run must not strip this run's class early
+    if (el._animEnd) el.removeEventListener("animationend", el._animEnd);
+    el._animEnd = () => {
+        el.classList.remove(cls);
+        el.style.removeProperty("--d");
+        el._animEnd = null;
+    };
+    el.addEventListener("animationend", el._animEnd, { once: true });
 }
 
 function countUp(el, to, fmt = fmtNum, dur = 900) {
@@ -263,9 +263,8 @@ function newGame(level, { mode = "classic", date = null } = {}) {
     notesMode = false;
     setLock(0);
     saveGame();
-    $("#board").classList.add("intro");
+    playIntro();
     go("play");
-    setTimeout(() => $("#board").classList.remove("intro"), 1200);
 }
 
 function restartGame() {
@@ -286,9 +285,18 @@ function restartGame() {
     selected = -1;
     setLock(0);
     saveGame();
-    $("#board").classList.add("intro");
+    playIntro();
     renderAll();
-    setTimeout(() => $("#board").classList.remove("intro"), 1200);
+}
+
+// The board's intro class. A restart inside the 1.2s window restarts the timer,
+// so the new intro plays in full (P15).
+let introTimer = 0;
+function playIntro() {
+    const b = $("#board");
+    clearTimeout(introTimer);
+    b.classList.add("intro");
+    introTimer = setTimeout(() => b.classList.remove("intro"), 1200);
 }
 
 function askNewGame(level, opts) {

@@ -350,7 +350,7 @@ svg { display: block; }
     border-bottom: 1px solid var(--line);
     text-align: left;
     overflow: hidden;
-    transition: padding 0.35s var(--ease), color 0.25s;
+    transition: transform 0.25s var(--ease), color 0.25s;
 }
 .row::before {
     content: "";
@@ -362,7 +362,10 @@ svg { display: block; }
     transition: transform 0.45s var(--ease);
     z-index: -1;
 }
-.row:hover { padding-left: 0.8rem; }
+/* the hover shift is a transform (no layout), and only for a mouse, not a tap */
+@media (hover: hover) and (pointer: fine) {
+    .row:hover { transform: translateX(0.25rem); }
+}
 .row:hover::before { transform: scaleX(1); }
 .row__idx { font-size: 0.7rem; letter-spacing: 0.1em; color: var(--dim); }
 .row__idx svg { width: 18px; height: 18px; color: var(--accent); }
@@ -758,7 +761,10 @@ svg { display: block; }
     border-bottom: 1px solid var(--line);
 }
 .diff .row::before { display: none; }
-.diff .row:hover { padding-left: 1.25rem; background: var(--accent-lo); }
+.diff .row:hover { background: var(--accent-lo); }
+@media (hover: hover) and (pointer: fine) {
+    .diff .row:hover { transform: translateX(0.25rem); }
+}
 .diff .row__idx, .diff .row__dots, .diff .row__meta { display: none; }
 .diff .row__name { flex: 1; font-family: var(--mono); font-size: 1rem; font-weight: 500; letter-spacing: -0.01em; }
 .diff .row__arrow {
