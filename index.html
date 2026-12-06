@@ -212,8 +212,10 @@
                         <div class="board-wrap">
                             <div class="board" id="board" role="grid" aria-label="Sudoku board"></div>
                             <div class="paused" id="paused" hidden>
-                                <p class="tag" data-i18n="paused">Paused</p>
-                                <button type="button" class="btn" id="resume-play" data-i18n="resume">Resume</button>
+                                <div class="paused__inner">
+                                    <p class="tag" data-i18n="paused">Paused</p>
+                                    <button type="button" class="btn" id="resume-play" data-i18n="resume">Resume</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -446,7 +448,7 @@
             </div>
         </dialog>
 
-        <dialog class="sheet" id="dlg-rules" aria-labelledby="rules-title">
+        <dialog class="sheet" id="dlg-rules" data-popup aria-labelledby="rules-title">
             <div class="sheet__head">
                 <h2 id="rules-title" data-i18n="rules-title">How to play</h2>
                 <button type="button" class="sheet__close" data-close data-i18n-label="close">×</button>
@@ -472,7 +474,7 @@
             </ul>
         </dialog>
 
-        <dialog class="sheet sheet--center diff" id="dlg-new" aria-labelledby="new-title">
+        <dialog class="sheet sheet--center diff" id="dlg-new" data-popup aria-labelledby="new-title">
             <div class="sheet__head">
                 <h2 id="new-title" data-i18n="select-difficulty">Select difficulty</h2>
                 <button type="button" class="sheet__close" data-close data-i18n-label="close">×</button>

@@ -92,14 +92,23 @@ function animate(el, cls, delay = 0) {
     void el.offsetWidth;
     if (delay) el.style.setProperty("--d", `${delay}ms`);
     el.classList.add(cls);
-    el.addEventListener(
-        "animationend",
-        () => {
-            el.classList.remove(cls);
-            el.style.removeProperty("--d");
-        },
-        { once: true },
-    );
+    // one end listener per element: a stale one from an earlier run must not strip this run's class early
+    if (el._animEnd) el.removeEventListener("animationend", el._animEnd);
+    el._animEnd = () => {
+        el.classList.remove(cls);
+        el.style.removeProperty("--d");
+        el._animEnd = null;
+    };
+    el.addEventListener("animationend", el._animEnd, { once: true });
+}
+
+// A counter's text: a short tick when a number changes (M4). No tick when it first
+// appears or goes empty, and none when the text is the same.
+function setCount(el, text) {
+    if (!el || el.textContent === text) return;
+    const tick = el.textContent !== "" && text !== "";
+    el.textContent = text;
+    if (tick) animate(el, "tick");
 }
 
 function countUp(el, to, fmt = fmtNum, dur = 900) {
@@ -126,35 +135,45 @@ function toast(msg, kind = "") {
 // -------------------------------------------
 // Dialogs
 // -------------------------------------------
-function openDialog(id) {
-    const d = $(id);
-    if (!d.open) d.showModal();
+// Popups (every dialog) share one open and one close. CSS owns the keyframes and
+// durations ([data-popup] in style.css); these helpers own the state. A pending
+// close is cancelled on open, so a fast reopen is never closed by a stale timer.
+function openPopup(d, nonModal = false) {
+    if (typeof d === "string") d = $(d);
+    clearTimeout(d._closeT);
+    d._closeT = 0;
+    d.classList.remove("closing");
+    if (!d.open) (nonModal ? d.show() : d.showModal());
     return d;
 }
-function closeDialog(d) {
+// Adds .closing, then calls close() once the closing animation has run. The
+// duration is read from the dialog's own closing animation, so JS and CSS can't drift.
+function closePopup(d, done) {
     if (typeof d === "string") d = $(d);
-    if (!d.open) return;
-    if (reduceMotion.matches) return d.close();
+    if (!d || !d.open || d.classList.contains("closing")) return;
     d.classList.add("closing");
-    let done = false;
-    const finish = () => {
-        if (done) return;
-        done = true;
+    d._closeT = setTimeout(() => {
+        d._closeT = 0;
         d.classList.remove("closing");
         d.close();
-    };
-    d.addEventListener("animationend", finish, { once: true });
-    setTimeout(finish, 350); // in case the animation never runs (background tab)
+        if (done) done();
+    }, closeMs(d));
 }
+function closeMs(d) {
+    const v = getComputedStyle(d).animationDuration.split(",")[0].trim();
+    return (v.endsWith("ms") ? parseFloat(v) : parseFloat(v) * 1000) || 0;
+}
+window.openPopup = openPopup;
+window.closePopup = closePopup;
 $$("dialog").forEach((d) => {
     d.addEventListener("click", (e) => {
         // click on the backdrop, or on a [data-close] button
-        if (e.target === d || e.target.closest("[data-close]")) closeDialog(d);
+        if (e.target === d || e.target.closest("[data-close]")) closePopup(d);
     });
     d.addEventListener("cancel", (e) => {
         e.preventDefault();
         if (d.id === "dlg-over") return; // must choose an option
-        closeDialog(d);
+        closePopup(d);
     });
     d.addEventListener("close", () => {
         if (screen === "play") startClock();
@@ -166,10 +185,10 @@ function confirmBox(text, okLabel, action) {
     $("#confirm-text").textContent = text;
     $("#confirm-ok").textContent = okLabel;
     confirmAction = action;
-    openDialog("#dlg-confirm");
+    openPopup("#dlg-confirm");
 }
 $("#confirm-ok").addEventListener("click", () => {
-    closeDialog("#dlg-confirm");
+    closePopup("#dlg-confirm");
     const a = confirmAction;
     confirmAction = null;
     if (a) a();
@@ -184,9 +203,13 @@ function go(route) {
     else show(route);
 }
 
+// the delayed win dialog (see win()): leaving the screen first must cancel it
+let winTimer = 0;
+
 function show(route) {
     if (route === "play" && !game) route = "home";
     if (route !== "play" && game && game.won) game = null;
+    clearTimeout(winTimer);
     screen = route;
     $$("dialog[open]").forEach((d) => d.close());
     $$(".screen").forEach((s) => s.classList.toggle("active", s.dataset.screen === route));
@@ -217,6 +240,7 @@ addEventListener("hashchange", () => show(routeFromHash()));
 // New game
 // -------------------------------------------
 function newGame(level, { mode = "classic", date = null } = {}) {
+    hintFocus = null;
     if (inProgress() && !game.lost) {
         breakStreak(game.level);
         recordGame("quit");
@@ -249,12 +273,12 @@ function newGame(level, { mode = "classic", date = null } = {}) {
     notesMode = false;
     setLock(0);
     saveGame();
-    $("#board").classList.add("intro");
+    playIntro();
     go("play");
-    setTimeout(() => $("#board").classList.remove("intro"), 1200);
 }
 
 function restartGame() {
+    hintFocus = null;
     if (!game) return;
     Object.assign(game, {
         values: game.puzzle.slice(),
@@ -272,9 +296,18 @@ function restartGame() {
     selected = -1;
     setLock(0);
     saveGame();
-    $("#board").classList.add("intro");
+    playIntro();
     renderAll();
-    setTimeout(() => $("#board").classList.remove("intro"), 1200);
+}
+
+// The board's intro class. A restart inside the 1.2s window restarts the timer,
+// so the new intro plays in full (P15).
+let introTimer = 0;
+function playIntro() {
+    const b = $("#board");
+    clearTimeout(introTimer);
+    b.classList.add("intro");
+    introTimer = setTimeout(() => b.classList.remove("intro"), 1200);
 }
 
 function askNewGame(level, opts) {
@@ -423,6 +456,7 @@ function setLock(d) {
 
 function select(i) {
     selected = i;
+    if (hintFocus && i !== hintFocus.cell) hintFocus = null;
     renderBoard();
 }
 
@@ -449,12 +483,23 @@ function renderBoard() {
         if (vEl.textContent !== txt) vEl.textContent = txt;
 
         const notesEl = c._notes;
-        const nm = v ? 0 : g.notes[i];
+        // During a hint, the target's notes say what the solver knew: a naked single shows all nine
+        // (its digit gold, the rest struck); a hidden single shows only its digit (gold). A cell
+        // in a hidden single's unit that has lost the digit shows just that digit, struck.
+        const hf = hintFocus;
+        const target = !!hf && hf.kind !== "notes" && hf.cell >= 0 && i === hf.cell && !v;
+        const lost = !!hf && !v && hf.region[i] && !target;
+        let nm = v ? 0 : g.notes[i];
+        if (target) nm = hf.hidden ? E.bit(hf.digit) : 0x1ff;
+        else if (lost) nm = E.bit(hf.digit);
         for (let d = 1; d <= 9; d++) {
-            const on = !!(nm & E.bit(d));
+            const b = E.bit(d);
+            const on = !!(nm & b);
             const n = notesEl.children[d - 1];
             n.classList.toggle("on", on);
             n.classList.toggle("hit", on && showSame && sv === d);
+            n.classList.toggle("hl-ans", target && !!(hf.marks[i] & b));
+            n.classList.toggle("hl-elim", (target || lost) && on && !(hf.marks[i] & b));
         }
 
         const wrong = !!v && !g.puzzle[i] && settings.autoCheck && v !== g.solution[i];
@@ -471,8 +516,16 @@ function renderBoard() {
         c.classList.toggle("wrong", wrong);
         c.classList.toggle("conflict", conflict && !wrong);
         c.classList.toggle("selected", i === selected);
-        c.classList.toggle("area", settings.highlightArea && !lockedDigit && selected >= 0 && i !== selected && sameUnit(i, selected));
+        // while a hint is up, the gold explanation is the only region highlight (no row/column/box tint)
+        c.classList.toggle("area", !hintFocus && settings.highlightArea && !lockedDigit && selected >= 0 && i !== selected && sameUnit(i, selected));
         c.classList.toggle("same", showSame && !!sv && v === sv && i !== selected);
+        // hint highlight (gold): the target, the filled cells that rule things out (blockers),
+        // the empty cells a hidden single has ruled out (region), and pencil-mark fills
+        c.classList.toggle("hl-target", !!hf && hf.cell === i);
+        c.classList.toggle("hl-block", !!hf && !!v && !!hf.blockers[i]);
+        c.classList.toggle("hl-num", !!hf && !!v && !!hf.blockers[i]);
+        c.classList.toggle("hl-region", !!hf && !v && !!hf.region[i]);
+        c.classList.toggle("hl-notes", !!hf && hf.kind === "notes" && !v);
         c.setAttribute("aria-label", `r${E.rowOf(i) + 1}c${E.colOf(i) + 1} ${v || ""}`);
     }
 }
@@ -486,7 +539,7 @@ function renderNumpad() {
     $$(".num").forEach((b) => {
         const d = +b.dataset.d;
         const left = 9 - count[d];
-        b.querySelector(".num__left").textContent = left > 0 ? left : "";
+        setCount(b.querySelector(".num__left"), left > 0 ? String(left) : "");
         const wasDone = b.classList.contains("done");
         b.classList.toggle("done", left <= 0);
         if (left <= 0 && d === lockedDigit) setLock(0);
@@ -502,7 +555,7 @@ function renderHud() {
     $("#hud-mistakes").textContent = settings.mistakeLimit ? `${game.mistakes}/${MAX_MISTAKES}` : game.mistakes;
     $("#hud-mistakes-cell").hidden = !settings.autoCheck;
     $("#hud-score").textContent = fmtNum(game.score);
-    $("#hint-badge").textContent = game.hints;
+    setCount($("#hint-badge"), String(game.hints));
     $("#t-hint").classList.toggle("empty", game.hints <= 0);
     $("#t-notes").setAttribute("aria-pressed", String(notesMode));
     $("#t-notes").classList.toggle("on", notesMode);
@@ -573,6 +626,7 @@ function toggleNote(i, d) {
 }
 
 function place(i, d, fromHint = false) {
+    if (!fromHint) hintFocus = null;
     const g = game;
     if (isLocked(i)) {
         animate(cells[i], "nudge");
@@ -688,6 +742,7 @@ function erase() {
 
 function undo() {
     if (!game || game.won || game.lost || game.paused) return;
+    hintFocus = null;
     const changes = game.history.pop();
     if (!changes) return;
     for (const s of changes) {
@@ -709,18 +764,25 @@ function hint() {
     }
     const h = findHint();
     if (!h) return;
+    // nothing to add and no logical step: don't spend a hint on it
+    if (h.kind === "notes" && !h.fill) return toast(h.text);
     spendHint(h);
+    setFocus(h);
+    if (h.cell >= 0) animate(cells[h.cell], "hl-pulse");
 
     // The app can explain the hint in its own sheet and let the player choose
     // to see the cell or place the number. In a browser this does nothing.
     const actions = {
         place: () => placeHint(h),
         show: () => {
+            if (h.cell < 0) return;
             selected = h.cell;
             renderBoard();
         },
     };
-    const info = { ...h, left: game.hints, total: HINTS_PER_GAME };
+    // the candidate list stays here: the sheet only needs the text, cell and kind
+    const { marks: _marks, ...shown } = h;
+    const info = { ...shown, left: game.hints, total: HINTS_PER_GAME };
     if (nativeHook("hint", info, actions) === true) return;
 
     placeHint(h);
@@ -745,25 +807,93 @@ function findHint() {
     const step = E.nextStep(known, prefer);
     if (step) {
         const kind = step.tech > 1 ? "advanced" : step.kind;
-        return { cell: step.cell, digit: step.digit, kind, text: t(`hint-${kind}`, { n: step.digit }) };
+        const text = `${t(`hint-${kind}`, { n: step.digit })} ${t("hint-legend")}`;
+        // marks: the candidates the solver had, so the struck notes match what it used
+        return { cell: step.cell, digit: step.digit, kind, unit: step.unit, marks: step.marks, text };
     }
-    const i = prefer >= 0 ? prefer : known.findIndex((v) => !v);
-    if (i < 0) return null;
-    return { cell: i, digit: g.solution[i], kind: "reveal", text: t("hint-reveal", { n: g.solution[i] }) };
+    // No logical step left: fill in the possible numbers of every empty cell instead of guessing.
+    const marks = E.pencilMarks(known);
+    let stale = 0;
+    for (let i = 0; i < 81; i++) if (!g.values[i] && g.notes[i] !== marks[i]) stale++;
+    return {
+        cell: -1,
+        digit: 0,
+        kind: "notes",
+        unit: null,
+        marks,
+        fill: stale > 0,
+        text: t(stale > 0 ? "hint-notes" : "hint-notes-done"),
+    };
+}
+
+// The gold highlight: the target cell, the unit or peers that decide it, and
+// the numbers in that region that matter. Cleared on the next move.
+let hintFocus = null;
+// The gold explanation. Only the cells that do the ruling out are gold: the filled cells that
+// rule out each other number (naked), or the copies of the digit that block the unit's other
+// empty cells (hidden). Nothing is tinted just for sharing a row, column or box.
+function setFocus(h) {
+    const g = game;
+    const known = g.values.map((v, i) => (v === g.solution[i] ? v : 0));
+    const blockers = new Uint8Array(81);
+    const region = new Uint8Array(81);
+    if (h.kind !== "notes" && h.kind !== "wrong" && h.cell >= 0) {
+        const ex = E.explainStep(known, h);
+        for (const j of ex.blockers) blockers[j] = 1;
+        // hidden single: the unit's empty cells that have lost the digit (shaded, struck notes)
+        for (const x of ex.region) region[x] = 1;
+    }
+    hintFocus = {
+        cell: h.cell,
+        digit: h.digit,
+        kind: h.kind,
+        hidden: typeof h.unit === "number",
+        blockers,
+        region,
+        marks: h.marks || E.pencilMarks(known),
+    };
+    renderBoard();
+}
+function clearFocus() {
+    if (!hintFocus) return;
+    hintFocus = null;
+    renderBoard();
+}
+
+// Pencil marks for every empty cell, as one undoable move.
+function fillNotes(marks) {
+    const g = game;
+    const list = [];
+    for (let i = 0; i < 81; i++) {
+        if (g.values[i] || g.notes[i] === marks[i]) continue;
+        snapshot(list, i);
+        g.notes[i] = marks[i];
+    }
+    if (list.length) pushHistory(list);
 }
 
 // Uses up one hint; the hinted cell won't score points.
 function spendHint(h) {
-    selected = h.cell;
+    if (h.cell >= 0) {
+        selected = h.cell;
+        game.scored[h.cell] = 1;
+    }
     game.hints--;
-    game.scored[h.cell] = 1;
     sfx.hint();
     renderAll();
     saveGame();
 }
 
 function placeHint(h) {
+    // placing from the hint sheet ends the explanation: its gold highlights go away with it
+    hintFocus = null;
     if (!game || game.won || game.lost) return;
+    if (h.kind === "notes") {
+        fillNotes(h.marks);
+        renderAll();
+        saveGame();
+        return;
+    }
     if (h.kind === "wrong") game.values[h.cell] = 0;
     selected = h.cell;
     place(h.cell, h.digit, true);
@@ -815,7 +945,8 @@ function win(last) {
         animate(c, "wave", Math.round(dist * 60) + 1);
     });
 
-    setTimeout(
+    clearTimeout(winTimer);
+    winTimer = setTimeout(
         () => {
             $("#win-record").hidden = !record || s.won === 1;
             $("#win-next").textContent = g.mode === "daily" ? t("back-calendar") : t("new-game");
@@ -829,7 +960,7 @@ function win(last) {
             $("#win-list").innerHTML = rows
                 .map(([k, v]) => `<li><span>${k}</span><b>${v}</b></li>`)
                 .join("");
-            openDialog("#dlg-win");
+            openPopup("#dlg-win");
             countUp($("#win-score"), g.score, fmtNum, 1100);
         },
         reduceMotion.matches ? 100 : 1300,
@@ -847,7 +978,7 @@ function lose() {
 function showOver() {
     if (!game || !game.lost) return;
     $("#over-second").hidden = game.second;
-    openDialog("#dlg-over");
+    openPopup("#dlg-over");
 }
 
 function finishLost() {
@@ -863,7 +994,7 @@ $("#over-second").addEventListener("click", () => {
     game.lost = false;
     game.mistakes = MAX_MISTAKES - 1;
     saveGame();
-    closeDialog("#dlg-over");
+    closePopup("#dlg-over");
     renderAll();
 });
 $("#over-new").addEventListener("click", () => {
@@ -871,25 +1002,25 @@ $("#over-new").addEventListener("click", () => {
     const daily = game.mode === "daily";
     finishLost();
     game = null;
-    closeDialog("#dlg-over");
+    closePopup("#dlg-over");
     if (daily) go("daily");
     else newGame(lv);
 });
 $("#over-home").addEventListener("click", () => {
     finishLost();
     game = null;
-    closeDialog("#dlg-over");
+    closePopup("#dlg-over");
     go("home");
 });
 $("#win-next").addEventListener("click", () => {
-    closeDialog("#dlg-win");
+    closePopup("#dlg-win");
     if (game.mode === "daily") {
         game = null;
         go("daily");
     } else newGame(game.level);
 });
 $("#win-home").addEventListener("click", () => {
-    closeDialog("#dlg-win");
+    closePopup("#dlg-win");
     game = null;
     go("home");
 });
@@ -914,30 +1045,16 @@ function openNewSheet() {
     $("#new-warn").hidden = !inProgress();
     $("#new-restart").hidden = !game;
     renderLevelRows($("#new-level-list"), (lv) => {
-        closeDialog("#dlg-new");
+        closePopup("#dlg-new");
         newGame(lv);
     });
-    const d = openDialog("#dlg-new");
-    circleReveal(d);
+    openPopup("#dlg-new");
     stopClock();
-}
-
-// the difficulty card opens with a circular reveal from its centre
-function circleReveal(el) {
-    if (reduceMotion.matches || !el.animate) return;
-    const r = el.getBoundingClientRect();
-    const x = r.width / 2;
-    const y = r.height / 2;
-    const R = Math.hypot(x, y);
-    el.animate(
-        [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }],
-        { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-    );
 }
 $("#play-new").addEventListener("click", openNewSheet);
 $("#home-new").addEventListener("click", openNewSheet);
 $("#new-restart").addEventListener("click", () => {
-    closeDialog("#dlg-new");
+    closePopup("#dlg-new");
     restartGame();
 });
 
@@ -1071,11 +1188,8 @@ function renderDaily() {
         b.classList.toggle("going", !!(game && !game.won && game.mode === "daily" && game.date === key));
         b.disabled = date > today || key < DAILY_START;
         b.setAttribute("aria-label", fmtDate(key));
-        b.addEventListener("click", () => {
-            calSelected = key;
-            sfx.tap();
-            renderDaily();
-        });
+        b.dataset.key = key;
+        b.addEventListener("click", () => selectDay(key));
         grid.appendChild(b);
     }
     $("#cal-count").textContent = `${solved}/${days}`;
@@ -1085,20 +1199,7 @@ function renderDaily() {
     if (!calSelected.startsWith(`${y}-${String(m + 1).padStart(2, "0")}`) || parseKey(calSelected) > today) {
         calSelected = first <= today && monthStart(today).getTime() === first.getTime() ? todayKey() : dateKey(first);
     }
-    const sel = calSelected;
-    const lv = dailyLevel(sel);
-    $("#day-date").textContent = fmtDate(sel, { weekday: "long", day: "numeric", month: "long" });
-    $("#day-level").textContent = levelName(lv);
-    const rec = daily[sel];
-    const going = game && !game.won && game.mode === "daily" && game.date === sel;
-    $("#day-status").textContent = rec
-        ? `✓ ${t("solved")} · ${fmtTime(rec.time)} · ${fmtNum(rec.score)} ${t("points")}`
-        : going
-          ? `${t("in-progress")} · ${fmtTime(game.time)}`
-          : t("not-played");
-    const btn = $("#day-play");
-    btn.textContent = rec ? t("play-again") : going ? t("continue") : t("play");
-    animate($("#day-card"), "fade");
+    renderDayCard();
 
     // trophies: every month where each day was solved
     const tro = $("#trophies");
@@ -1121,6 +1222,36 @@ function renderDaily() {
             tro.appendChild(li);
         }
     }
+}
+
+// The selected day's card: date, level, status and the button. Shared by
+// renderDaily and selectDay, so a day tap does not rebuild the grid (P2).
+function renderDayCard() {
+    const sel = calSelected;
+    const lv = dailyLevel(sel);
+    $("#day-date").textContent = fmtDate(sel, { weekday: "long", day: "numeric", month: "long" });
+    $("#day-level").textContent = levelName(lv);
+    const rec = daily[sel];
+    const going = game && !game.won && game.mode === "daily" && game.date === sel;
+    $("#day-status").textContent = rec
+        ? `✓ ${t("solved")} · ${fmtTime(rec.time)} · ${fmtNum(rec.score)} ${t("points")}`
+        : going
+          ? `${t("in-progress")} · ${fmtTime(game.time)}`
+          : t("not-played");
+    const btn = $("#day-play");
+    btn.textContent = rec ? t("play-again") : going ? t("continue") : t("play");
+    animate($("#day-card"), "fade");
+}
+
+// A day tap: move the selection class and update the card. The grid is not rebuilt,
+// so the .day pop-in does not replay on every tap (P2).
+function selectDay(key) {
+    calSelected = key;
+    sfx.tap();
+    document.querySelectorAll("#cal-grid .day.sel").forEach((b) => b.classList.remove("sel"));
+    const b = document.querySelector(`#cal-grid .day[data-key="${key}"]`);
+    if (b) b.classList.add("sel");
+    renderDayCard();
 }
 
 $("#cal-prev").addEventListener("click", () => {
@@ -1237,7 +1368,7 @@ function renderSettings() {
 $("#open-settings").addEventListener("click", () => {
     renderSettings();
     stopClock();
-    openDialog("#dlg-settings");
+    openPopup("#dlg-settings");
 });
 
 $("#data-export").addEventListener("click", () => {
@@ -1273,7 +1404,7 @@ function openRules() {
         demo.innerHTML = row.map((v) => `<span class="${v ? "" : "gap"}">${v || "4"}</span>`).join("");
     }
     stopClock();
-    openDialog("#dlg-rules");
+    openPopup("#dlg-rules");
 }
 
 // -------------------------------------------

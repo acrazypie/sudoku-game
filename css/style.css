@@ -31,6 +31,8 @@
     --warn-lo: rgba(255, 107, 138, 0.16);
     --ok: #4ade80;
     --gold: #f5c451;
+    --gold-lo: rgba(245, 196, 81, 0.2);
+    --gold-md: rgba(245, 196, 81, 0.3);
     --syne: "Syne", ui-sans-serif, system-ui, sans-serif;
     --mono: -apple-system, system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -63,6 +65,8 @@
     --warn-lo: rgba(224, 51, 106, 0.1);
     --ok: #1f8a4c;
     --gold: #c48a0a;
+    --gold-lo: rgba(196, 138, 10, 0.14);
+    --gold-md: rgba(196, 138, 10, 0.26);
     color-scheme: light;
 }
 
@@ -221,7 +225,7 @@ svg { display: block; }
     padding: calc(var(--nav-h) + env(safe-area-inset-top) + 1.5rem) var(--pad) calc(2.5rem + env(safe-area-inset-bottom));
 }
 .screen { display: none; }
-.screen.active { display: block; animation: up 0.7s var(--ease); }
+.screen.active { display: block; animation: screen-in 0.25s var(--ease); }
 
 .tag {
     font-size: 0.72rem;
@@ -331,6 +335,9 @@ svg { display: block; }
     animation: up 0.8s 0.15s var(--ease) both;
 }
 .resume:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.2); }
+/* Continue rises in when it appears (display changes from none); "backwards" leaves the hover transform free after */
+.resume:not([hidden]) { animation: resume-in 0.25s var(--ease) backwards; }
+@keyframes resume-in { from { opacity: 0; transform: translateY(6px); } }
 .resume__label { font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; }
 .resume__meta { grid-row: 2; font-size: 0.78rem; opacity: 0.7; margin-top: 0.1rem; }
 .resume__arrow { grid-row: 1 / 3; grid-column: 2; width: 22px; height: 22px; }
@@ -350,7 +357,7 @@ svg { display: block; }
     border-bottom: 1px solid var(--line);
     text-align: left;
     overflow: hidden;
-    transition: padding 0.35s var(--ease), color 0.25s;
+    transition: transform 0.25s var(--ease), color 0.25s;
 }
 .row::before {
     content: "";
@@ -362,7 +369,10 @@ svg { display: block; }
     transition: transform 0.45s var(--ease);
     z-index: -1;
 }
-.row:hover { padding-left: 0.8rem; }
+/* the hover shift is a transform (no layout), and only for a mouse, not a tap */
+@media (hover: hover) and (pointer: fine) {
+    .row:hover { transform: translateX(0.25rem); }
+}
 .row:hover::before { transform: scaleX(1); }
 .row__idx { font-size: 0.7rem; letter-spacing: 0.1em; color: var(--dim); }
 .row__idx svg { width: 18px; height: 18px; color: var(--accent); }
@@ -435,6 +445,7 @@ svg { display: block; }
 }
 .cell {
     position: relative;
+    isolation: isolate; /* keeps the ripple overlay (z-index -1) above the cell's background and below its digit */
     display: grid;
     place-items: center;
     border-right: 1px solid var(--line-hi);
@@ -489,6 +500,22 @@ svg { display: block; }
 .cell.same { background-color: var(--accent-md); }
 .cell.selected { background-color: var(--accent-hi); }
 .cell.wrong { background-color: var(--warn-lo); }
+/* Hint highlight: gold marks the target, the region that decides it, and the numbers that matter */
+/* only the cells that do the ruling out: the blocking numbers, and a hidden single's struck cells */
+.cell.hl-block { background-color: var(--gold-lo); }
+.cell.hl-region { background-color: var(--gold-lo); }
+.cell.hl-notes { background-color: var(--gold-lo); }
+.cell.hl-target { background-color: var(--gold-md); box-shadow: inset 0 0 0 2px var(--gold); }
+.cell.hl-target .v, .cell.hl-num .v { color: var(--gold); }
+/* the hint's pencil marks: possible numbers in gold, ruled-out ones struck through */
+.cell .notes i.hl-ans { color: var(--gold); font-weight: 700; opacity: 1; transform: scale(1.3); }
+.cell .notes i.hl-elim { color: var(--mid); opacity: 0.55; text-decoration: line-through; }
+/* the app's own cell styles are more specific: match them so the gold holds on device */
+html[data-platform] .cell.hl-target { box-shadow: inset 0 0 0 2.5px var(--gold); }
+html[data-platform] .cell.hl-target .v, html[data-platform] .cell.hl-num .v { color: var(--gold); }
+@keyframes hl-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: none; } }
+.cell.hl-pulse { animation: hl-pulse 0.5s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .cell.hl-pulse { animation: none; } }
 .cell.wrong.selected { background-color: color-mix(in srgb, var(--warn) 26%, transparent); }
 @media (hover: hover) {
     .cell:hover:not(.selected) { background-color: var(--accent-md); }
@@ -505,9 +532,16 @@ svg { display: block; }
     justify-content: center;
     gap: 0.4rem;
     background: color-mix(in srgb, var(--bg) 55%, transparent);
+    /* the blur is static; only the content inside fades (animating a backdrop-filter re-blurs every frame) */
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     border-radius: 8px;
+}
+.paused__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
     animation: fade-in 0.35s var(--ease);
 }
 .paused .tag { margin: 0; }
@@ -737,7 +771,6 @@ svg { display: block; }
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
     overflow: hidden;
 }
-.diff[open] { animation: none; }
 .diff .sheet__head { padding: 0 1.25rem; margin-bottom: 0.5rem; }
 .diff .sheet__close { width: 34px; height: 34px; margin-right: 0; background: var(--bg); font-size: 1.2rem; }
 .diff__warn { padding: 0 1.25rem; font-size: 0.8rem; margin-bottom: 0.4rem; }
@@ -752,7 +785,10 @@ svg { display: block; }
     border-bottom: 1px solid var(--line);
 }
 .diff .row::before { display: none; }
-.diff .row:hover { padding-left: 1.25rem; background: var(--accent-lo); }
+.diff .row:hover { background: var(--accent-lo); }
+@media (hover: hover) and (pointer: fine) {
+    .diff .row:hover { transform: translateX(0.25rem); }
+}
 .diff .row__idx, .diff .row__dots, .diff .row__meta { display: none; }
 .diff .row__name { flex: 1; font-family: var(--mono); font-size: 1rem; font-weight: 500; letter-spacing: -0.01em; }
 .diff .row__arrow {
@@ -889,6 +925,7 @@ body[data-screen="home"] #open-rules { display: none; }
 
 /* ─── MOTION ─────────────────────────────────────────────── */
 @keyframes up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.85); } }
@@ -908,6 +945,9 @@ i.pop { animation: pop 0.3s var(--spring); }
 .cell.fade { animation: none; }
 .day-card.fade { animation: up 0.4s var(--ease); }
 .bump { animation: bump 0.45s var(--spring); }
+/* a changed count (hints left, numbers left) ticks once, 150ms (M4) */
+.tick { animation: tick 0.15s var(--ease); }
+@keyframes tick { 50% { transform: scale(1.25); } }
 @keyframes bump { 40% { transform: scale(1.25); color: var(--accent); } }
 #hud-mistakes.bump { animation-name: bump-warn; }
 @keyframes bump-warn { 40% { transform: scale(1.3); color: var(--warn); } }
@@ -915,10 +955,12 @@ i.pop { animation: pop 0.3s var(--spring); }
 @keyframes press { 40% { transform: scale(0.9); } }
 .finish { animation: finish 0.6s var(--ease); }
 @keyframes finish { 0% { opacity: 1; transform: none; background: var(--accent); } 100% { opacity: 0; transform: scale(0.8); } }
-.wave { animation: wave 0.6s var(--ease) both; animation-delay: var(--d, 0ms); }
-@keyframes wave { 0% { background-color: transparent; } 35% { background-color: var(--accent-hi); transform: scale(0.92); } 100% { transform: none; } }
+/* The ripple is a flash overlay that only fades (opacity), drawn under the digit. Animating the
+   cell's own background and text colour repainted all 81 cells every frame, which made the win lag. */
+.wave::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--accent-hi); opacity: 0; pointer-events: none; animation: wave-flash 0.6s var(--ease) both; animation-delay: var(--d, 0ms); }
+@keyframes wave-flash { 35% { opacity: 1; } }
 .wave .v { animation: wave-v 0.6s var(--ease) both; animation-delay: var(--d, 0ms); }
-@keyframes wave-v { 35% { transform: scale(1.18); color: var(--accent); } }
+@keyframes wave-v { 35% { transform: scale(1.18); } }
 .hinted .v { animation: hinted 0.9s var(--ease); }
 @keyframes hinted { 0% { transform: scale(0.2) rotate(-30deg); opacity: 0; } 60% { transform: scale(1.25); color: var(--gold); } 100% { transform: none; } }
 @keyframes float-up { from { opacity: 0; transform: translate(-50%, 0); } 20% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -160%); } }
@@ -934,6 +976,9 @@ i.pop { animation: pop 0.3s var(--spring); }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+    /* stop loops instead of running them at 0.01ms; the rest state stays */
+    *, *::before, *::after { animation-iteration-count: 1 !important; }
+    .rules-demo .gap, .install-hero__icon { animation: none !important; }
 }
 
 /* ─── SMALL PHONES ───────────────────────────────────────── */
@@ -954,7 +999,7 @@ i.pop { animation: pop 0.3s var(--spring); }
     .hud__val { font-size: 1.6rem; }
     .hud__val--sm { font-size: 1.05rem; line-height: 1.75; }
     .sheet { margin: auto; border-bottom: 1px solid var(--line-hi); border-radius: 16px; padding: 1.6rem 1.8rem; }
-    .sheet[open] { animation: pop-in 0.4s var(--ease); }
+    .sheet:not([data-popup])[open] { animation: pop-in 0.4s var(--ease); }
     .sheet.closing { animation: fade-out 0.2s ease forwards; }
     .daily { grid-template-columns: 1.3fr 1fr; align-items: start; }
     .cal { padding: 1.4rem; }
@@ -1083,4 +1128,52 @@ i.pop { animation: pop 0.3s var(--spring); }
 
 @media (min-width: 960px) {
     .install-cards { grid-template-columns: repeat(3, 1fr); align-items: start; }
+}
+
+/* ─── POPUPS ─────────────────────────────────────────────────
+   One motion for every popup: language, reminder time, new game, how to play
+   (and settings, which closes the same way). Markup carries data-popup.
+   Open and close use the same properties on the same path; close is shorter.
+   JS (openPopup / closePopup in js/game.js) only sets the state. */
+[data-popup] { --pop-open: 240ms; --pop-close: 180ms; }
+@keyframes popup-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes popup-out { to { opacity: 0; transform: scale(0.96); } }
+[data-popup][open] { animation: popup-in var(--pop-open) var(--ease); }
+[data-popup][open]::backdrop { animation: fade-in var(--pop-open) ease; }
+[data-popup].closing { animation: popup-out var(--pop-close) var(--ease) forwards; }
+[data-popup].closing::backdrop { animation: fade-out var(--pop-close) ease forwards; }
+@media (prefers-reduced-motion: reduce) {
+    /* keep the fade, drop the scale; the global rule would cut durations to 0.01ms */
+    [data-popup][open] { animation-name: fade-in; animation-duration: var(--pop-open) !important; }
+    [data-popup].closing { animation-name: fade-out; animation-duration: var(--pop-close) !important; }
+}
+/* ─── OPTION A · one sheet for every popup ─────────────────────
+   Phones: a bottom sheet with a handle. Header: Syne 24px and a round 32px close.
+   Rows: 54px, 3px apart, 20px ends and 6px middles, surface-2 fill.
+   Secondary button: surface-2 fill, accent text, 50px. */
+@media (max-width: 699px) {
+    [data-popup] { padding: 12px 20px 20px; border-radius: 22px 22px 0 0; }
+    [data-popup]::before {
+        content: ""; display: block; width: 36px; height: 5px; border-radius: 3px;
+        margin: 0 auto 12px; background: var(--mid); opacity: 0.5;
+    }
+}
+[data-popup] .sheet__head { padding: 0 6px; margin: 0 0 14px; }
+[data-popup] .sheet__head h2 { font-size: 24px; letter-spacing: -0.02em; }
+[data-popup] .sheet__close { width: 32px; height: 32px; margin: 0; background: var(--surface-2); font-size: 18px; }
+[data-popup] .rows, [data-popup] .diff__list { margin: 0; border: 0; display: flex; flex-direction: column; gap: 3px; }
+[data-popup] .rows li { animation: none; }
+[data-popup] .rows .row { height: 54px; padding: 0 14px; border-radius: 6px; background: var(--surface-2); }
+[data-popup] .rows li:first-child .row { border-radius: 20px 20px 6px 6px; }
+[data-popup] .rows li:last-child .row { border-radius: 6px 6px 20px 20px; }
+[data-popup] .rows li:only-child .row { border-radius: 20px; }
+[data-popup] .rows .row:hover, [data-popup] .rows .row:focus-visible { background: var(--accent-lo); }
+[data-popup] .rows .row__name { font-family: inherit; font-size: 16px; font-weight: 400; letter-spacing: 0; }
+[data-popup] .rows .row.is-current .row__name, [data-popup] .rows .row[aria-current] .row__name { font-weight: 600; }
+[data-popup] .btn--ghost, [data-popup] #new-restart { height: 50px; border: 0; border-radius: 20px; background: var(--surface-2); color: var(--accent); font-weight: 600; }
+
+/* Phones: bottom-sheet popups (How to play) slide up and down instead of scaling. */
+@media (max-width: 699px) and (prefers-reduced-motion: no-preference) {
+    [data-popup]:not(.sheet--center)[open] { animation: sheet-in 0.45s var(--ease); }
+    [data-popup]:not(.sheet--center).closing { animation: sheet-out 0.25s var(--ease) forwards; }
 }

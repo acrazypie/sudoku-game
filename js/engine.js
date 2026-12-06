@@ -230,6 +230,7 @@ function makeSolver(grid) {
                         cell: pos,
                         digit: d,
                         kind: u < 9 ? "hidden-row" : u < 18 ? "hidden-col" : "hidden-box",
+                        unit: u,
                     };
             }
         }
@@ -401,6 +402,11 @@ export function grade(grid, maxTech = 4) {
 
 // Finds the next placement a person could deduce, preferring `prefer`.
 // Returns {cell, digit, kind, tech} or null.
+// Every empty cell's possible numbers as bit masks (0 for filled cells).
+export function pencilMarks(grid) {
+    return Array.from(candidatesOf(grid));
+}
+
 export function nextStep(grid, prefer = -1) {
     const s = makeSolver(grid);
     let hardest = 1;
@@ -409,7 +415,7 @@ export function nextStep(grid, prefer = -1) {
         if (prefer >= 0 && !s.g[prefer]) {
             const m = s.cand[prefer];
             if (popcount(m) === 1)
-                return { cell: prefer, digit: lowDigit(m), kind: "naked", tech: hardest };
+                return { cell: prefer, digit: lowDigit(m), kind: "naked", tech: hardest, marks: Array.from(s.cand) };
             for (const u of [18 + BOX[prefer], ROW[prefer], 9 + COL[prefer]]) {
                 for (const d of digitsOf(m)) {
                     const b = 1 << (d - 1);
@@ -419,7 +425,9 @@ export function nextStep(grid, prefer = -1) {
                             cell: prefer,
                             digit: d,
                             kind: u < 9 ? "hidden-row" : u < 18 ? "hidden-col" : "hidden-box",
+                            unit: u,
                             tech: hardest,
+                            marks: Array.from(s.cand),
                         };
                 }
             }
@@ -428,7 +436,8 @@ export function nextStep(grid, prefer = -1) {
         for (const [lvl, fn] of s.techniques) {
             const step = fn();
             if (!step) continue;
-            if (!step.elim) return { ...step, tech: hardest };
+            // marks: the candidates the solver had when it placed the number (after any eliminations)
+            if (!step.elim) return { ...step, tech: hardest, marks: Array.from(s.cand) };
             if (lvl > hardest) hardest = lvl;
             progressed = true;
             break;
@@ -436,6 +445,61 @@ export function nextStep(grid, prefer = -1) {
         if (!progressed) return null;
     }
     return null;
+}
+
+// The filled cells that explain a placing step, and the empty cells the explanation is about.
+// known: the correct numbers on the board (0 = empty). step: from nextStep, with its marks.
+//  - naked single: one filled cell for each other number that the target's row, column or
+//    box rules out. Rows are tried first, then columns, then boxes.
+//  - hidden single: region is the other empty cells of the unit that have lost the digit;
+//    blockers is a small set of filled copies of the digit that stop all of them.
+//  - pattern: a ruling out came from a pair, pointing or fish pattern, which has no single
+//    filled cell to point at, so the explanation is only partial.
+export function explainStep(known, step) {
+    const cell = step.cell;
+    const d = step.digit;
+    const marks = step.marks || candidatesOf(known);
+    const blockers = [];
+    const region = [];
+    let pattern = false;
+
+    if (typeof step.unit === "number") {
+        const open = UNITS[step.unit].filter((i) => !known[i] && i !== cell);
+        const lost = open.filter((x) => !(marks[x] & bit(d)));
+        region.push(...lost);
+        const holders = [];
+        for (let j = 0; j < 81; j++) if (known[j] === d) holders.push(j);
+        let uncovered = lost;
+        while (uncovered.length) {
+            let best = -1;
+            let bestN = 0;
+            for (const j of holders) {
+                if (blockers.includes(j)) continue;
+                const n = uncovered.filter((x) => PEERS[j].includes(x)).length;
+                if (n > bestN) {
+                    best = j;
+                    bestN = n;
+                }
+            }
+            if (best < 0) {
+                pattern = true;
+                break;
+            }
+            blockers.push(best);
+            uncovered = uncovered.filter((x) => !PEERS[best].includes(x));
+        }
+    } else {
+        const order = [];
+        for (const u of [UNITS[ROW[cell]], UNITS[9 + COL[cell]], UNITS[18 + BOX[cell]]])
+            for (const j of u) if (j !== cell && !order.includes(j)) order.push(j);
+        for (let e = 1; e <= 9; e++) {
+            if (e === d || marks[cell] & bit(e)) continue;
+            const j = order.find((k) => known[k] === e);
+            if (j === undefined) pattern = true;
+            else blockers.push(j);
+        }
+    }
+    return { blockers, region, pattern };
 }
 
 export { candidatesOf };
