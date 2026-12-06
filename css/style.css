@@ -500,7 +500,9 @@ svg { display: block; }
 .cell.selected { background-color: var(--accent-hi); }
 .cell.wrong { background-color: var(--warn-lo); }
 /* Hint highlight: gold marks the target, the region that decides it, and the numbers that matter */
-.cell.hl-unit { background-color: var(--gold-lo); }
+/* only the cells that do the ruling out: the blocking numbers, and a hidden single's struck cells */
+.cell.hl-block { background-color: var(--gold-lo); }
+.cell.hl-region { background-color: var(--gold-lo); }
 .cell.hl-notes { background-color: var(--gold-lo); }
 .cell.hl-target { background-color: var(--gold-md); box-shadow: inset 0 0 0 2px var(--gold); }
 .cell.hl-target .v, .cell.hl-num .v { color: var(--gold); }

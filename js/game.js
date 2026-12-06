@@ -483,20 +483,23 @@ function renderBoard() {
         if (vEl.textContent !== txt) vEl.textContent = txt;
 
         const notesEl = c._notes;
-        // During a hint the explained cells show what is possible: the target shows all nine
-        // (possible in gold, ruled out struck through); a hidden single's unit shows its digit.
+        // During a hint, the target's notes say what the solver knew: a naked single shows all nine
+        // (its digit gold, the rest struck); a hidden single shows only its digit (gold). A cell
+        // in a hidden single's unit that has lost the digit shows just that digit, struck.
         const hf = hintFocus;
-        const hl = !!hf && hf.kind !== "notes" && !v && (i === hf.cell || (!!hf.showDigit && !!hf.inReason[i]));
+        const target = !!hf && hf.kind !== "notes" && hf.cell >= 0 && i === hf.cell && !v;
+        const lost = !!hf && !v && hf.region[i] && !target;
         let nm = v ? 0 : g.notes[i];
-        if (hl) nm = i === hf.cell ? 0x1ff : E.bit(hf.showDigit);
+        if (target) nm = hf.hidden ? E.bit(hf.digit) : 0x1ff;
+        else if (lost) nm = E.bit(hf.digit);
         for (let d = 1; d <= 9; d++) {
             const b = E.bit(d);
             const on = !!(nm & b);
             const n = notesEl.children[d - 1];
             n.classList.toggle("on", on);
             n.classList.toggle("hit", on && showSame && sv === d);
-            n.classList.toggle("hl-ans", hl && i === hf.cell && !!(hf.marks[i] & b));
-            n.classList.toggle("hl-elim", hl && on && !(hf.marks[i] & b));
+            n.classList.toggle("hl-ans", target && !!(hf.marks[i] & b));
+            n.classList.toggle("hl-elim", (target || lost) && on && !(hf.marks[i] & b));
         }
 
         const wrong = !!v && !g.puzzle[i] && settings.autoCheck && v !== g.solution[i];
@@ -513,12 +516,15 @@ function renderBoard() {
         c.classList.toggle("wrong", wrong);
         c.classList.toggle("conflict", conflict && !wrong);
         c.classList.toggle("selected", i === selected);
-        c.classList.toggle("area", settings.highlightArea && !lockedDigit && selected >= 0 && i !== selected && sameUnit(i, selected));
+        // while a hint is up, the gold explanation is the only region highlight (no row/column/box tint)
+        c.classList.toggle("area", !hintFocus && settings.highlightArea && !lockedDigit && selected >= 0 && i !== selected && sameUnit(i, selected));
         c.classList.toggle("same", showSame && !!sv && v === sv && i !== selected);
-        // hint highlight (gold): target, its reason region, the deciding numbers, and pencil-mark fills
+        // hint highlight (gold): the target, the filled cells that rule things out (blockers),
+        // the empty cells a hidden single has ruled out (region), and pencil-mark fills
         c.classList.toggle("hl-target", !!hf && hf.cell === i);
-        c.classList.toggle("hl-unit", !!hf && !!hf.inReason[i] && hf.cell !== i);
+        c.classList.toggle("hl-block", !!hf && !!v && !!hf.blockers[i]);
         c.classList.toggle("hl-num", !!hf && !!v && !!hf.blockers[i]);
+        c.classList.toggle("hl-region", !!hf && !v && !!hf.region[i]);
         c.classList.toggle("hl-notes", !!hf && hf.kind === "notes" && !v);
         c.setAttribute("aria-label", `r${E.rowOf(i) + 1}c${E.colOf(i) + 1} ${v || ""}`);
     }
@@ -774,7 +780,9 @@ function hint() {
             renderBoard();
         },
     };
-    const info = { ...h, left: game.hints, total: HINTS_PER_GAME };
+    // the candidate list stays here: the sheet only needs the text, cell and kind
+    const { marks: _marks, ...shown } = h;
+    const info = { ...shown, left: game.hints, total: HINTS_PER_GAME };
     if (nativeHook("hint", info, actions) === true) return;
 
     placeHint(h);
@@ -799,10 +807,9 @@ function findHint() {
     const step = E.nextStep(known, prefer);
     if (step) {
         const kind = step.tech > 1 ? "advanced" : step.kind;
-        // hidden singles point at their unit; naked singles are ruled out by their peers
-        const unit = step.kind === "naked" ? "peers" : step.unit;
         const text = `${t(`hint-${kind}`, { n: step.digit })} ${t("hint-legend")}`;
-        return { cell: step.cell, digit: step.digit, kind, unit, text };
+        // marks: the candidates the solver had, so the struck notes match what it used
+        return { cell: step.cell, digit: step.digit, kind, unit: step.unit, marks: step.marks, text };
     }
     // No logical step left: fill in the possible numbers of every empty cell instead of guessing.
     const marks = E.pencilMarks(known);
@@ -822,36 +829,28 @@ function findHint() {
 // The gold highlight: the target cell, the unit or peers that decide it, and
 // the numbers in that region that matter. Cleared on the next move.
 let hintFocus = null;
+// The gold explanation. Only the cells that do the ruling out are gold: the filled cells that
+// rule out each other number (naked), or the copies of the digit that block the unit's other
+// empty cells (hidden). Nothing is tinted just for sharing a row, column or box.
 function setFocus(h) {
     const g = game;
     const known = g.values.map((v, i) => (v === g.solution[i] ? v : 0));
-    const marks = E.pencilMarks(known);
-    const inReason = new Uint8Array(81);
     const blockers = new Uint8Array(81);
-    if (h.cell >= 0) inReason[h.cell] = 1;
-    if (h.unit === "peers") {
-        // naked single: every filled cell that sees the target is a reason
-        for (const p of E.PEERS[h.cell]) {
-            inReason[p] = 1;
-            if (known[p]) blockers[p] = 1;
-        }
-    } else if (typeof h.unit === "number") {
-        for (const p of E.UNITS[h.unit]) inReason[p] = 1;
-        // hidden single: the copies of the digit that stop it going into the unit's other empty cells
-        for (let j = 0; j < 81; j++) {
-            if (known[j] !== h.digit) continue;
-            if (E.PEERS[j].some((k) => inReason[k] && !known[k])) blockers[j] = 1;
-        }
+    const region = new Uint8Array(81);
+    if (h.kind !== "notes" && h.kind !== "wrong" && h.cell >= 0) {
+        const ex = E.explainStep(known, h);
+        for (const j of ex.blockers) blockers[j] = 1;
+        // hidden single: the unit's empty cells that have lost the digit (shaded, struck notes)
+        for (const x of ex.region) region[x] = 1;
     }
     hintFocus = {
         cell: h.cell,
         digit: h.digit,
         kind: h.kind,
-        inReason,
+        hidden: typeof h.unit === "number",
         blockers,
-        marks,
-        // a hidden single also shows its digit in the rest of the unit, struck where it's blocked
-        showDigit: typeof h.unit === "number" ? h.digit : 0,
+        region,
+        marks: h.marks || E.pencilMarks(known),
     };
     renderBoard();
 }
