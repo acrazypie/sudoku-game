@@ -194,9 +194,13 @@ function go(route) {
     else show(route);
 }
 
+// the delayed win dialog (see win()): leaving the screen first must cancel it
+let winTimer = 0;
+
 function show(route) {
     if (route === "play" && !game) route = "home";
     if (route !== "play" && game && game.won) game = null;
+    clearTimeout(winTimer);
     screen = route;
     $$("dialog[open]").forEach((d) => d.close());
     $$(".screen").forEach((s) => s.classList.toggle("active", s.dataset.screen === route));
@@ -825,7 +829,8 @@ function win(last) {
         animate(c, "wave", Math.round(dist * 60) + 1);
     });
 
-    setTimeout(
+    clearTimeout(winTimer);
+    winTimer = setTimeout(
         () => {
             $("#win-record").hidden = !record || s.won === 1;
             $("#win-next").textContent = g.mode === "daily" ? t("back-calendar") : t("new-game");

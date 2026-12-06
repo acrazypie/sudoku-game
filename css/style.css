@@ -505,9 +505,16 @@ svg { display: block; }
     justify-content: center;
     gap: 0.4rem;
     background: color-mix(in srgb, var(--bg) 55%, transparent);
+    /* the blur is static; only the content inside fades (animating a backdrop-filter re-blurs every frame) */
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     border-radius: 8px;
+}
+.paused__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
     animation: fade-in 0.35s var(--ease);
 }
 .paused .tag { margin: 0; }
@@ -934,6 +941,9 @@ i.pop { animation: pop 0.3s var(--spring); }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+    /* stop loops instead of running them at 0.01ms; the rest state stays */
+    *, *::before, *::after { animation-iteration-count: 1 !important; }
+    .rules-demo .gap, .install-hero__icon { animation: none !important; }
 }
 
 /* ─── SMALL PHONES ───────────────────────────────────────── */
