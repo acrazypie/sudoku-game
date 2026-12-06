@@ -445,6 +445,7 @@ svg { display: block; }
 }
 .cell {
     position: relative;
+    isolation: isolate; /* keeps the ripple overlay (z-index -1) above the cell's background and below its digit */
     display: grid;
     place-items: center;
     border-right: 1px solid var(--line-hi);
@@ -954,10 +955,12 @@ i.pop { animation: pop 0.3s var(--spring); }
 @keyframes press { 40% { transform: scale(0.9); } }
 .finish { animation: finish 0.6s var(--ease); }
 @keyframes finish { 0% { opacity: 1; transform: none; background: var(--accent); } 100% { opacity: 0; transform: scale(0.8); } }
-.wave { animation: wave 0.6s var(--ease) both; animation-delay: var(--d, 0ms); }
-@keyframes wave { 0% { background-color: transparent; } 35% { background-color: var(--accent-hi); transform: scale(0.92); } 100% { transform: none; } }
+/* The ripple is a flash overlay that only fades (opacity), drawn under the digit. Animating the
+   cell's own background and text colour repainted all 81 cells every frame, which made the win lag. */
+.wave::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--accent-hi); opacity: 0; pointer-events: none; animation: wave-flash 0.6s var(--ease) both; animation-delay: var(--d, 0ms); }
+@keyframes wave-flash { 35% { opacity: 1; } }
 .wave .v { animation: wave-v 0.6s var(--ease) both; animation-delay: var(--d, 0ms); }
-@keyframes wave-v { 35% { transform: scale(1.18); color: var(--accent); } }
+@keyframes wave-v { 35% { transform: scale(1.18); } }
 .hinted .v { animation: hinted 0.9s var(--ease); }
 @keyframes hinted { 0% { transform: scale(0.2) rotate(-30deg); opacity: 0; } 60% { transform: scale(1.25); color: var(--gold); } 100% { transform: none; } }
 @keyframes float-up { from { opacity: 0; transform: translate(-50%, 0); } 20% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -160%); } }

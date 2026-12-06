@@ -885,6 +885,8 @@ function spendHint(h) {
 }
 
 function placeHint(h) {
+    // placing from the hint sheet ends the explanation: its gold highlights go away with it
+    hintFocus = null;
     if (!game || game.won || game.lost) return;
     if (h.kind === "notes") {
         fillNotes(h.marks);
