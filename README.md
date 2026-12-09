@@ -2,7 +2,7 @@
 
 Un'applicazione web interattiva per giocare a Sudoku con interfaccia moderna, supporto multilingue e modalità scura.
 
-[🌐 Gioca ora](https://sudoku.egenesio.com) | [🔗 GitHub](https://github.com/acrazypie/sudoku-game)
+[🌐 Gioca ora](https://sudoku.egenesio.com) | [🔗 GitHub](https://github.com/egenesi0/sudoku-game)
 
 ## ✨ Caratteristiche
 
@@ -92,7 +92,7 @@ La lingua viene selezionata automaticamente in base alle preferenze del browser.
 
 ## 🐛 Problemi Noti
 
-Nessuno al momento! Se trovi un bug, per favore segnalalo su [GitHub Issues](https://github.com/acrazypie/sudoku-game/issues).
+Nessuno al momento! Se trovi un bug, per favore segnalalo su [GitHub Issues](https://github.com/egenesi0/sudoku-game/issues).
 
 ## 🤝 Contributi
 
@@ -124,7 +124,7 @@ Se ti piace questo progetto e desideri supportarmi:
 ## 📧 Contatti
 
 - 🌐 [Sito Personale](https://egenesio.com)
-- 💼 [GitHub](https://github.com/acrazypie)
+- 💼 [GitHub](https://github.com/egenesi0)
 - ☕ [Ko-fi](https://ko-fi.com/egenesio)
 
 ---
